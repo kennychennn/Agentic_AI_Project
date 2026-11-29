@@ -1,0 +1,56 @@
+# PR 與 main 的自動檢查。規則說明見 AGENTS.md「PR 流程」與「測試與驗收指標」。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 驗收測試
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # 目前只用標準函式庫；requirements.txt 有套件後才安裝
+      - name: 安裝套件
+        run: |
+          if grep -qvE '^\s*(#|$)' requirements.txt; then
+            pip install -r requirements.txt
+          fi
+      - name: 單元與驗收測試
+        run: python -m unittest discover -s tests -t . -v
+      - name: 整合冒煙測試（main.py）
+        run: python main.py
+
+  guard:
+    name: 規則檢查
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 不可提交密鑰檔
+        run: |
+          changed=$(git -c core.quotepath=false diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD")
+          bad=$(printf '%s\n' "$changed" | grep -E '(^|/)\.env($|\.)|\.key$|\.pem$|(^|/)secrets/' | grep -v '\.env\.example$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::這些檔案可能含密鑰，不能 commit（本 repo 是 public）："
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+
+      - name: 提醒：改到共用介面
+        run: |
+          changed=$(git -c core.quotepath=false diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if printf '%s\n' "$changed" | grep -qx 'src/contracts.py'; then
+            echo "::warning file=src/contracts.py::這個 PR 改到共用資料格式，請在 PR 說明寫清楚介面變更，並標記受影響的組員。"
+          fi
