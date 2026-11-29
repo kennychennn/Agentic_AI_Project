@@ -1,0 +1,13 @@
+{
+  "scenario_name": "輪胎產線排程教學案例（模擬）",
+  "shift_start": "08:00",
+  "shift_end": "17:00",
+  "initial_family": "Y",
+  "changeover_minutes": 45,
+  "orders": [
+    {"order_id": "A", "family": "X", "duration_minutes": 120, "due_time": "15:30", "material_ready_time": "08:00", "urgent": false},
+    {"order_id": "B", "family": "Y", "duration_minutes": 120, "due_time": "12:00", "material_ready_time": "08:00", "urgent": false},
+    {"order_id": "C", "family": "X", "duration_minutes": 90, "due_time": "11:45", "material_ready_time": "08:00", "urgent": false},
+    {"order_id": "D", "family": "Y", "duration_minutes": 60, "due_time": "10:30", "material_ready_time": "08:00", "urgent": true}
+  ]
+}
