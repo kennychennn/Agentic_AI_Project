@@ -1,7 +1,8 @@
 """組員三：計算訊息解析的正確率。執行前需先開啟 Ollama 並下載模型。
 
-python3 -m src.ai.evaluate           課程的 18 則訊息，標準答案是 插單與異常事件.csv
-python3 -m src.ai.evaluate --extra   自編的 12 則訊息，出題時還沒看過模型的結果
+python3 -m src.ai.evaluate                  課程的 18 則訊息，標準答案是 插單與異常事件.csv
+python3 -m src.ai.evaluate --set extra      自編的 12 則一般訊息
+python3 -m src.ai.evaluate --set confusing  自編的 19 則易混淆訊息：11 則指揮 AI、8 則語氣相似但正常
 """
 import argparse
 import json
@@ -14,14 +15,14 @@ from src.ai.messages import (
 )
 
 
-EXTRA = Path(__file__).with_name("extra_messages.json")
+SETS = {"course": None, "extra": "extra_messages.json", "confusing": "confusing_messages.json"}
 
 
-def load_cases(extra=False):
+def load_cases(name="course"):
     """回傳（訊息, 標準答案）。"""
-    if not extra:
+    if name == "course":
         return read_table(ARCHIVE, MESSAGES), read_table(ARCHIVE, EVENTS)
-    messages = json.loads(EXTRA.read_text(encoding="utf-8"))
+    messages = json.loads(Path(__file__).with_name(SETS[name]).read_text(encoding="utf-8"))
     return messages, [{"發生時間": m["訊息時間"], **m["答案"]} for m in messages if m["答案"]]
 
 
@@ -43,9 +44,10 @@ def score(results, messages, answers) -> dict:
         kind = event.get("事件類型") if result["狀態"] != SKIP else NO_EVENT
         expected = answer["事件類型"] if answer else NO_EVENT
         wrong = []
-        if answer is None and result["狀態"] == REVIEW and not event:
+        if result["狀態"] == REVIEW and not event:
             # 沒有產生事件，交給人判斷：不算答對，也不算答錯
             report["轉人工"] += 1
+            report["欄位數"] += sum(bool(answer[f]) for f in FIELDS[expected]) if answer else 0
             continue
         if (kind == NO_EVENT) == (answer is None):
             report["判斷正確"] += 1
@@ -82,12 +84,12 @@ def main():
     parser.add_argument("--backend", choices=("ollama", "claude"), default="ollama",
                         help="claude 會消耗自己的 Claude 方案用量，只供個人對照")
     parser.add_argument("--model", help="模型名稱，預設見 src/ai/llm.py")
-    parser.add_argument("--extra", action="store_true", help="改測自編的訊息")
+    parser.add_argument("--set", choices=SETS, default="course", help="要測的題目")
     parser.add_argument("--record", type=Path, help="把模型原始輸出存成 JSON")
     args = parser.parse_args()
     client = {"ollama": OllamaClient, "claude": ClaudeCliClient}[args.backend](args.model)
     recorder = Recorder(client)
-    messages, answers = load_cases(args.extra)
+    messages, answers = load_cases(args.set)
     start = time.perf_counter()
     try:
         results = parse_all(messages, recorder, load_catalog())
