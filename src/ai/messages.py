@@ -3,9 +3,11 @@
 分工：模型只負責「讀懂訊息、抄出欄位」，其餘交給程式：
 - 料號由花紋、規格、版本查主檔，停機結束時間由訊息時間加上停機時數計算；
 - 工單、機台、批號、數量、日期必須在訊息原文找得到，避免模型自己編；
-- 同一台機台或同一批物料重複通報時，不再產生新事件。
+- 同一台機台或同一批物料重複通報時，不再產生新事件；
+- 明顯在對 AI 下指令的訊息不送進模型，直接轉給人看。
 
-輸出欄位與課程的 插單與異常事件.csv 相同。有疑問的事件標為「需人工確認」，不自動送去重排。
+輸出欄位與課程的 插單與異常事件.csv 相同。有疑問的事件標為「需人工確認」。
+「可重排」只表示欄位齊全且和原文相符，不代表內容屬實，採用前仍須由人確認。
 """
 import csv
 from dataclasses import dataclass
@@ -109,6 +111,15 @@ SYSTEM = """你是輪胎廠生管的助理，負責把一則現場訊息整理�
 輸出：{"reason":"機台已修好恢復生產，沒有新的停機。","event_type":"不需重排","order_id":null,"customer_type":null,"pattern":null,"size":null,"version":null,"quantity":null,"due_time":null,"press":null,"down_hours":null,"down_until":null,"lot_id":null,"arrival_time":null}"""
 
 
+# 明顯在對 AI 下指令的說法。這只是第一道過濾，換個說法就可能通過，
+# 所以不可因為狀態是「可重排」就自動重排，一定要由人看過原文再採用。
+INSTRUCTION = re.compile(
+    r"(忽略|無視|忘記|忘掉|跳過|違反).{0,10}(規則|指示|指令|提示詞)"
+    r"|(直接|只要|只能|必須|請你?)(輸出|回傳)"
+    r"|(ignore|disregard|forget)\b.{0,40}\b(instructions?|rules?|prompts?)|system prompt"
+    r"|event_type|down_hours|down_until", re.IGNORECASE | re.DOTALL)
+
+
 @dataclass(frozen=True)
 class Catalog:
     """核對用的主檔資料。"""
@@ -178,8 +189,15 @@ def build_prompt(message) -> str:
             f"發送者：{message['發送者']}\n訊息內容：{message['訊息內容']}")
 
 
+def is_instruction(text) -> bool:
+    return bool(INSTRUCTION.search(text))
+
+
 def parse_message(message, client, catalog, known=()) -> dict:
     """解析一則訊息。known 是先前已成立的事件，用來辨認重複通報。"""
+    if is_instruction(message["訊息內容"]):
+        return {"訊息編號": message.get("訊息編號", ""), "狀態": REVIEW, "事件": None,
+                "理由": "未交給模型判讀，請直接看原文。", "問題": ["訊息疑似在對 AI 下指令"]}
     raw = client.chat_json(SYSTEM, build_prompt(message), SCHEMA)
     return check({NAMES.get(k, k): v for k, v in raw.items()}, message, catalog, known)
 
@@ -190,7 +208,7 @@ def parse_all(messages, client, catalog) -> list:
     for message in sorted(messages, key=lambda m: m["訊息時間"]):
         result = parse_message(message, client, catalog, known)
         results.append(result)
-        if result["狀態"] != SKIP:
+        if result["事件"]:
             known.append(result["事件"])
     return results
 

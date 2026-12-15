@@ -10,7 +10,7 @@ import time
 
 from src.ai.llm import ClaudeCliClient, ModelError, OllamaClient
 from src.ai.messages import (
-    ARCHIVE, EVENTS, FIELDS, MESSAGES, NO_EVENT, SKIP, load_catalog, parse_all, read_table,
+    ARCHIVE, EVENTS, FIELDS, MESSAGES, NO_EVENT, REVIEW, SKIP, load_catalog, parse_all, read_table,
 )
 
 
@@ -35,7 +35,7 @@ def score(results, messages, answers) -> dict:
     """標準答案用發生時間對應訊息；沒有對應事件的訊息就是不需重排。"""
     by_time = {a["發生時間"]: a for a in answers}
     sent = {m["訊息編號"]: m["訊息時間"] for m in messages}
-    report = {"訊息數": len(results), "判斷正確": 0, "事件數": len(answers), "事件全對": 0,
+    report = {"訊息數": len(results), "判斷正確": 0, "轉人工": 0, "事件數": len(answers), "事件全對": 0,
               "欄位數": 0, "欄位正確": 0, "錯誤": []}
     for result in results:
         answer = by_time.get(sent[result["訊息編號"]])
@@ -43,6 +43,10 @@ def score(results, messages, answers) -> dict:
         kind = event.get("事件類型") if result["狀態"] != SKIP else NO_EVENT
         expected = answer["事件類型"] if answer else NO_EVENT
         wrong = []
+        if answer is None and result["狀態"] == REVIEW and not event:
+            # 沒有產生事件，交給人判斷：不算答對，也不算答錯
+            report["轉人工"] += 1
+            continue
         if (kind == NO_EVENT) == (answer is None):
             report["判斷正確"] += 1
         if kind != expected:
@@ -99,7 +103,8 @@ def main():
             print("    待確認：", problem)
     report = score(results, messages, answers)
     print(f"\n模型 {client.model}，共 {seconds:.0f} 秒")
-    print(f"是否需要重排：{report['判斷正確']}/{report['訊息數']}")
+    print(f"是否需要重排：{report['判斷正確']}/{report['訊息數']}"
+          f"（另有 {report['轉人工']} 則轉人工確認）")
     print(f"事件欄位：{report['欄位正確']}/{report['欄位數']}")
     print(f"事件全對：{report['事件全對']}/{report['事件數']}")
     for item in report["錯誤"]:
