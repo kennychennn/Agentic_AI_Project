@@ -8,7 +8,7 @@
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r src/scheduling/curing/requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
 ## 五種企業策略試算
@@ -24,10 +24,10 @@ python3.12 -m venv .venv
 ## 產生三份班表
 
 ```bash
-.venv/bin/python -m src.scheduling.curing --seed 42 --iterations 360
+.venv/bin/python -m src.scheduling.curing --seed 42 --iterations 360 --out outputs/curing/run2
 ```
 
-預設寫到 `outputs/curing/`。每次會更新同名結果。要保存另一輪實驗，兩個指令都指定相同的新目錄，例如 `--out outputs/curing/run2`。
+重跑請用 `--out` 指定新目錄，後續的事件重排也指定同一個目錄。省略 `--out` 會覆寫 `outputs/curing/` 的存檔。
 
 | 檔案 | 用途 |
 |---|---|
@@ -36,13 +36,24 @@ python3.12 -m venv .venv
 | *_kpi.json | 課程工具對輸出 CSV 的計分與違規清單 |
 | comparison.json | 三方案比較、建議方案 selected、搜尋記錄 trace |
 
+### 存檔的 vns.csv 不能直接重跑覆蓋
+
+`outputs/curing/vns.csv` 是三組事件重排的共同起點，請視為固定的起始班表。它通過課程檢核，KPI 也正確，但目前的程式以相同參數（種子 42、360 次）會得到另一份班表：
+
+| | 準時張數 | A 級準時率 | 延遲小時 | 換模次數 | 違規 |
+|---|---:|---:|---:|---:|---:|
+| 存檔 vns.csv | 225 | 94.12% | 190.1 | 117 | 0 |
+| 目前程式重跑 | 224 | 94.12% | 240.4 | 130 | 0 |
+
+從重跑的班表出發，事件重排會在 E02 中止。C12 在 09:15～10:00 換線，09:40 故障時尚未產出，課程檢核器的 R1（數量須大於 0）、R7（不可與停機重疊）與 R14（已開始批次須保留）無法同時滿足，需要人工處理。因此若要更換 vns.csv，必須先確認新的起始班表能走完 E01～E10，再一起更新事件重排、E03 策略試算、agent_examples.json 與文件數字。`tests/test_curing.py` 會檢查這條鏈是否一致。
+
 ## 重排插單與異常
 
 ```bash
 .venv/bin/python -m src.scheduling.curing.events --through 10 --iterations 120 --seed 42
 ```
 
-先產生靜態班表，再由 selected 的班表出發。每一步都使用上一輪 CSV 作為 base，套用累計事件。只想看到第三個事件時，可改用 `--through 3`。以 `events_stable/history.json` 的有效步驟為準。每一步都會列出採用的策略、異動工單、凍結批次數和 KPI。
+以上指令從存檔的 vns.csv 出發，並更新 `events_stable/`。由 comparison.json 中 selected 的班表出發。每一步都使用上一輪 CSV 作為 base，套用累計事件。只想看到第三個事件時，可改用 `--through 3`。以 `events_stable/history.json` 的有效步驟為準。每一步都會列出採用的策略、異動工單、凍結批次數和 KPI。
 
 ### 如何減少現場改單
 
