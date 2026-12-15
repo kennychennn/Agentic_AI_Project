@@ -29,16 +29,45 @@ def changes(before, after, now):
     return modified, sorted(after.keys() - before.keys()), imminent
 
 
+STRATEGIES = ("vip_first", "balanced", "delivery_first", "cost_first", "stability_first")
+
+
+def priority(metrics, modified, imminent, strategy, change_budget=4):
+    """Return a lexicographic key. Lower is better. All policies protect volume."""
+    missing, a_late, late, hours, molds, kg, setup = metrics
+    disruption = modified + imminent
+    # One point equals 12 hours. Scale by 120 to compare integer tenths of hours.
+    points = 120 * (change_budget * (late + 7 * a_late) + disruption) + round(hours * 10)
+    # Use operational KPIs to break ties deterministically.
+    secondary = (disruption, modified, hours, molds, kg, setup)
+    order = {
+        "vip_first": (a_late, points, late, *secondary),
+        "balanced": (points, a_late, late, *secondary),
+        "delivery_first": (late, hours, a_late, points, disruption, modified, molds, kg, setup),
+        "cost_first": (setup, kg, molds, points, a_late, late, disruption, modified, hours),
+        "stability_first": (imminent, modified, points, a_late, late, hours, molds, kg, setup),
+    }
+    return (missing, *order[strategy])
+
+
+
+def objective_for(problem, previous, strategy, change_budget=4):
+    """Compare every trial to the same baseline, never to the last trial."""
+    if strategy not in STRATEGIES:
+        raise ValueError("未知排程策略")
+    before = assignments(previous)
+
+    def evaluate(rows):
+        modified, _, imminent = changes(before, assignments(rows), problem.now)
+        return priority(problem.score(rows), len(modified), len(imminent),
+                        strategy, change_budget)
+
+    return evaluate
+
+
 def ranking(problem, rows, modified, imminent, change_budget, protect_a):
-    missing, a_late, late, hours, molds, kg, setup = problem.score(rows)
-    # A late A order costs eight ordinary deadlines. Twelve aggregate hours
-    # of delay cost one schedule change. Do not trade unfilled demand away.
-    disruption = len(modified) + len(imminent)
-    # Integer tenths of hours keep ties deterministic (12 hours = 120 tenths).
-    weighted_late = late + 7 * a_late
-    cost = 120 * (change_budget * weighted_late + disruption) + round(hours * 10)
-    return (missing, a_late if protect_a else 0, cost, a_late, late,
-            disruption, len(modified), hours, molds, kg, setup)
+    strategy = "vip_first" if protect_a else "balanced"
+    return priority(problem.score(rows), len(modified), len(imminent), strategy, change_budget)
 
 
 def release_conflicts(checker, problem, previous, future, reserved=()):

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "硫化排程工具參數 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "strategy"
+  ],
+  "properties": {
+    "strategy": {
+      "type": "string",
+      "enum": [
+        "vip_first",
+        "balanced",
+        "delivery_first",
+        "cost_first",
+        "stability_first"
+      ]
+    }
+  }
+}

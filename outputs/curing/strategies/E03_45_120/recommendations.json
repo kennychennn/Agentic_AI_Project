@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "selected": {
+    "vip_first": "vip_first",
+    "balanced": "balanced",
+    "delivery_first": "delivery_first",
+    "cost_first": "cost_first",
+    "stability_first": "stability_first"
+  },
+  "requires_confirmation": true
+}

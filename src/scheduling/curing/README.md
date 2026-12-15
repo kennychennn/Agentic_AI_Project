@@ -11,13 +11,23 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r src/scheduling/curing/requirements.txt
 ```
 
+## 五種企業策略試算
+
+使用 [Agent 策略介面](Agent策略介面.md) 的獨立入口。支援靜態排程、單次事件重排，以及比較已檢核的班表。從專案根目錄試算 E03 急單可執行：
+
+```bash
+.venv/bin/python -m src.scheduling.curing.preview --strategy vip_first --event E03 --base outputs/curing/events_stable/E02.csv --seed 45 --iterations 120
+```
+
+下列舊版指令仍沿用原始目標，可供重現既有實驗。
+
 ## 產生三份班表
 
 ```bash
 .venv/bin/python -m src.scheduling.curing --seed 42 --iterations 360
 ```
 
-預設寫到 `outputs/curing/`。每次會更新同名結果。要保存另一輪實驗，兩個指令都指定相同的新目錄，例如 `--out outputs/run2`。
+預設寫到 `outputs/curing/`。每次會更新同名結果。要保存另一輪實驗，兩個指令都指定相同的新目錄，例如 `--out outputs/curing/run2`。
 
 | 檔案 | 用途 |
 |---|---|

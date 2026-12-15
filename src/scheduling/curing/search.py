@@ -95,14 +95,16 @@ def neighbor(problem, solution, k, rng):
     return tuple(seq), bias, limit
 
 
-def solve(problem, iterations=120, seed=42):
+def solve(problem, iterations=120, seed=42, *, objective=None):
+    """Use the same ordering for initial solutions and every VNS acceptance."""
+    evaluate = problem.score if objective is None else objective
     rng = Random(seed)
     trace, seen = [], set()
 
     def generate(seq, bias, limit, label):
         seen.add((seq, bias, limit))
         rows = Decoder(problem).decode(seq, bias, limit)
-        score = problem.score(rows)
+        score = evaluate(rows)
         trace.append(dict(move=label, score=score, bias=bias, batch_limit=limit))
         return Solution(seq, bias, limit, rows, score)
 

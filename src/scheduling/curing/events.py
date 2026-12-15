@@ -113,6 +113,19 @@ def repair(checker, problem, previous, event):
             yield Decoder(sub).decode(seq, bias, limit)
 
 
+def event_candidates(checker, problem, previous, event, full_plan):
+    """Combine the VNS proposal with local repairs and a feasible baseline."""
+    data, at = problem.data, problem.now
+    violations, _, _ = checker.check(data, [r.copy() for r in previous], previous, at)
+    candidates = [("完整重排", full_plan)]
+    candidates.extend(("機台後段重排", plan) for plan in repair(checker, problem, previous, event))
+    candidates.extend(("高負載模具優先", plan) for plan in bottleneck_plans(problem))
+    candidates.extend(local_plans(checker, problem, previous, event, full_plan))
+    if not violations:
+        candidates.insert(0, ("沿用原排程", previous))
+    return candidates
+
+
 def replay(checker, folder, last, iterations, seed, change_budget=4, protect_a=True):
     report = json.loads((folder / "comparison.json").read_text(encoding="utf-8"))
     previous = checker.read_schedule(folder / (report["selected"] + ".csv"))
@@ -127,13 +140,7 @@ def replay(checker, folder, last, iterations, seed, change_budget=4, protect_a=T
         frozen = freeze(data, previous, event)
         problem = Problem(checker, data, frozen, at)
         _, best, _ = solve(problem, iterations, seed + i)
-        violations, _, _ = checker.check(data, [r.copy() for r in previous], previous, at)
-        candidates = [("完整重排", best.rows)]
-        candidates.extend(("機台後段重排", plan) for plan in repair(checker, problem, previous, event))
-        candidates.extend(("高負載模具優先", plan) for plan in bottleneck_plans(problem))
-        candidates.extend(local_plans(checker, problem, previous, event, best.rows))
-        if not violations:
-            candidates.insert(0, ("沿用原排程", previous))
+        candidates = event_candidates(checker, problem, previous, event, best.rows)
         before = assignments(previous)
 
         def rank(candidate):

@@ -28,7 +28,7 @@ def dataset(archive):
         yield checker, checker.read_schedule(root / MANUAL)
 
 
-def export(checker, data, rows, folder, name, base=None, at=None):
+def export(checker, data, rows, folder, name, base=None, at=None, *, quiet=False):
     """Score the serialized CSV so timestamps and quantities match the deliverable."""
     path = folder / f"{name}.csv"
     with path.open("w", encoding="utf-8-sig", newline="") as stream:
@@ -45,5 +45,6 @@ def export(checker, data, rows, folder, name, base=None, at=None):
     orders.to_csv(folder / f"{name}_orders.csv", index=False, encoding="utf-8-sig")
     if violations:
         raise ValueError(f"{name} 未通過課程檢核，請查看 {name}_kpi.json。{violations[:2]}")
-    print(name, kpi, flush=True)
+    if not quiet:
+        print(name, kpi, flush=True)
     return kpi
