@@ -104,6 +104,7 @@ CI（`.github/workflows/ci.yml`）每次 push 和開 PR 都會跑同樣的檢查
 ├── data/scenario.json        # 組員一：模擬工單與產線設定
 ├── docs/
 │   ├── 四人分工與介面.md      # 分工、介面約定、驗收指標
+│   ├── baseline/             # 人工排程的基準 KPI（比較排程改善幅度用）
 │   ├── index.html            # 組員四：多產線排程展示介面（靜態網頁）
 │   └── demo-data.js          # 展示介面用的模擬資料
 ├── src/
