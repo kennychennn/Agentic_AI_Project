@@ -39,7 +39,7 @@
 |---|---|---|---|---|
 | 1：資料與需求 | 排程規則、模擬案例、資料檢查 | `data/`、`src/data/` | `load_scenario(path) -> (orders, settings)` | `tests/test_data_loader.py` |
 | 2：排程最佳化 | 基準法、可行性、搜尋演算法與指標 | `src/scheduling/`、`outputs/curing/` | `build_schedules(orders, settings) -> (baseline, proposed)`；硫化排程試算 `preview_curing_schedule(context, strategy=...)` | `tests/test_scheduling.py`、`tests/test_curing.py` |
-| 3：生成式 AI | 自然語言輸入、排程說明、模型測試 | `src/ai/` | `explain(baseline, proposed) -> str` | `tests/test_ai_explainer.py` |
+| 3：生成式 AI | 自然語言輸入、排程說明、模型測試 | `src/ai/` | `explain(baseline, proposed) -> str` | `tests/test_ai_explainer.py`、`tests/test_ai_messages.py` |
 | 4：介面與整合 | 畫面、比較結果呈現、整合與 Demo | `src/ui/`、`main.py`、`docs/index.html`、`docs/demo-data.js` | 呼叫上述介面 | `tests/test_integration.py` |
 
 - `src/contracts.py`（共用資料格式）只由組員四修改；其他人先在群組或 PR 提需求。
