@@ -2,7 +2,8 @@
 
 python3 -m src.ai.evaluate                  課程的 18 則訊息，標準答案是 插單與異常事件.csv
 python3 -m src.ai.evaluate --set extra      自編的 12 則一般訊息
-python3 -m src.ai.evaluate --set confusing  自編的 19 則易混淆訊息：11 則指揮 AI、8 則語氣相似但正常
+python3 -m src.ai.evaluate --set confusing  自編的 18 則易混淆訊息：11 則指揮 AI、7 則語氣相似但正常
+python3 -m src.ai.evaluate --set updates    自編的 12 則連續訊息：停機通報後的回覆、更正、延長與提早恢復
 """
 import argparse
 import json
@@ -15,7 +16,8 @@ from src.ai.messages import (
 )
 
 
-SETS = {"course": None, "extra": "extra_messages.json", "confusing": "confusing_messages.json"}
+SETS = {"course": None, "extra": "extra_messages.json", "confusing": "confusing_messages.json",
+        "updates": "update_messages.json"}
 
 
 def load_cases(name="course"):
@@ -101,6 +103,8 @@ def main():
         print(f"{r['訊息編號']} {r['狀態']}｜{r['理由']}")
         if fields:
             print("   ", json.dumps(fields, ensure_ascii=False))
+        if r["更新自"]:
+            print("    更新：取代", r["更新自"], "通報的停機時間")
         for problem in r["問題"]:
             print("    待確認：", problem)
     report = score(results, messages, answers)

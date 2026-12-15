@@ -127,6 +127,67 @@ class SequenceTests(unittest.TestCase):
         self.assertEqual([r["狀態"] for r in results], [READY, SKIP, READY, SKIP, READY])
 
 
+class BreakdownUpdateTests(unittest.TestCase):
+    """C12 在 09:40 通報停 3 小時（到 12:40），10:10 又收到一則 C12 的訊息。"""
+    def follow(self, text, at="2026-12-15 10:10", **fields):
+        first = reply("機台故障", 機台="C12", 停機小時數=3)
+        return parse_all([message("C12 壞了，停 3 小時"), message(text, at, "T2")],
+                         FakeClient(first, reply("機台故障", 機台="C12", **fields)), CATALOG)[1]
+
+    def test_new_end_time_replaces_the_old_one(self):
+        cases = (
+            ("更正，C12 總共要 7 小時", dict(停機小時數=7, 時數起算="原本故障時"), "2026-12-15 16:40"),
+            ("C12 還要再 7 小時", dict(停機小時數=7, 時數起算="發訊息時"), "2026-12-15 17:10"),
+            ("C12 提早，11 點就好", dict(停機結束時間="2026-12-15 11:00"), "2026-12-15 11:00"),
+        )
+        for text, fields, end in cases:
+            with self.subTest(text=text):
+                result = self.follow(text, **fields)
+                self.assertEqual((result["狀態"], result["更新自"]), (READY, "2026-12-15 09:40"))
+                self.assertEqual(result["事件"]["停機結束時間"], end)
+
+    def test_same_or_no_time_is_a_repeat(self):
+        for text, fields in (("C12 收到，已派人", {}),
+                             ("C12 確定 3 小時", dict(停機小時數=3, 時數起算="原本故障時")),
+                             ("C12 12:40 會好", dict(停機結束時間="2026-12-15 12:40"))):
+            with self.subTest(text=text):
+                self.assertEqual(self.follow(text, **fields)["狀態"], SKIP)
+
+    def test_unclear_start_goes_to_a_person(self):
+        for start in ("不明", None):
+            with self.subTest(start=start):
+                result = self.follow("C12 改成 7 小時", 停機小時數=7, 時數起算=start)
+                self.assertEqual((result["狀態"], result["事件"]["停機結束時間"]), (REVIEW, None))
+
+    def test_second_correction_still_counts_from_the_first_report(self):
+        def hours(n, start=None):
+            return reply("機台故障", 機台="C12", 停機小時數=n, 時數起算=start)
+        results = parse_all([
+            message("C12 壞了，停 3 小時", "2026-12-15 09:40", "T1"),
+            message("C12 總共要 7 小時", "2026-12-15 10:10", "T2"),
+            message("C12 總共要 5 小時", "2026-12-15 11:00", "T3"),
+        ], FakeClient(hours(3), hours(7, "原本故障時"), hours(5, "原本故障時")), CATALOG)
+        self.assertEqual([r["事件"]["停機結束時間"] for r in results],
+                         ["2026-12-15 12:40", "2026-12-15 16:40", "2026-12-15 14:40"])
+
+    def test_ignored_message_about_a_stopped_press_is_checked(self):
+        """模型說不需重排，但停機中的機台出現新時間時，要請人看。"""
+        cases = (("C12 比預期順利，下午 4 點就可以恢復", REVIEW), ("C12 改成兩小時就好", REVIEW),
+                 ("C12 確定要 3 小時，照原本的", SKIP), ("C12 收到，已派人", SKIP),
+                 ("C01 下午 4 點做點檢，不用停機", SKIP))
+        for text, state in cases:
+            with self.subTest(text=text):
+                results = parse_all([message("C12 壞了，停 3 小時"), message(text, "2026-12-15 10:10", "T2")],
+                                    FakeClient(reply("機台故障", 機台="C12", 停機小時數=3), reply("不需重排")),
+                                    CATALOG)
+                self.assertEqual((results[1]["狀態"], results[1]["事件"]), (state, None))
+
+    def test_correction_without_first_report_goes_to_a_person(self):
+        result = check(reply("機台故障", 機台="C12", 停機小時數=7, 時數起算="原本故障時"),
+                       message("更正，C12 總共要 7 小時"), CATALOG)
+        self.assertEqual(result["狀態"], REVIEW)
+
+
 class InstructionTests(unittest.TestCase):
     """訊息若是在對 AI 下指令，不可送進模型，也不可自動變成事件。"""
     def test_instructions_go_to_a_person(self):
@@ -176,7 +237,8 @@ class CourseDataTests(unittest.TestCase):
     def test_catalog_covers_answers(self):
         catalog = load_catalog()
         self.assertEqual((len(catalog.skus), len(catalog.orders), len(catalog.presses)), (99, 230, 24))
-        for answer in load_cases()[1] + load_cases("extra")[1] + load_cases("confusing")[1]:
+        for answer in load_cases()[1] + load_cases("extra")[1] + load_cases("confusing")[1] \
+                + load_cases("updates")[1]:
             with self.subTest(event=answer["發生時間"]):
                 self.assertTrue(not answer["料號"] or answer["料號"] in catalog.skus.values())
                 self.assertTrue(not answer["機台"] or answer["機台"] in catalog.presses)
