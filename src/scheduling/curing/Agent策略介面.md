@@ -4,7 +4,7 @@
 
 ## 組員三可以直接使用
 
-在專案根目錄使用 Python 3.12 與本目錄 requirements.txt。模型只能傳 [strategy.schema.json](strategy.schema.json) 中的一個策略代號。context 由應用端建立，請勿讓模型指定檔案、權重或搜尋預算。
+在專案根目錄使用 Python 3.12 與根目錄 requirements.txt。模型只能傳 [strategy.schema.json](strategy.schema.json) 中的一個策略代號。context 由應用端建立，請勿讓模型指定檔案、權重或搜尋預算。
 
 ```python
 from pathlib import Path
