@@ -38,7 +38,7 @@
 | 組員 | 負責範圍 | 可以獨立修改 | 對外介面 | 測試檔 |
 |---|---|---|---|---|
 | 1：資料與需求 | 排程規則、模擬案例、資料檢查 | `data/`、`src/data/` | `load_scenario(path) -> (orders, settings)` | `tests/test_data_loader.py` |
-| 2：排程最佳化 | 基準法、可行性、搜尋演算法與指標 | `src/scheduling/` | `build_schedules(orders, settings) -> (baseline, proposed)` | `tests/test_scheduling.py` |
+| 2：排程最佳化 | 基準法、可行性、搜尋演算法與指標 | `src/scheduling/`、`outputs/curing/` | `build_schedules(orders, settings) -> (baseline, proposed)`；硫化排程試算 `preview_curing_schedule(context, strategy=...)` | `tests/test_scheduling.py`、`tests/test_curing.py` |
 | 3：生成式 AI | 自然語言輸入、排程說明、模型測試 | `src/ai/` | `explain(baseline, proposed) -> str` | `tests/test_ai_explainer.py` |
 | 4：介面與整合 | 畫面、比較結果呈現、整合與 Demo | `src/ui/`、`main.py`、`docs/index.html`、`docs/demo-data.js` | 呼叫上述介面 | `tests/test_integration.py` |
 
@@ -68,9 +68,10 @@
 
 ## 測試與驗收指標
 
-目前只用 Python 標準函式庫，測試用內建的 `unittest`：
+`main.py` 只用 Python 標準函式庫。硫化排程和它的測試需要 `requirements.txt` 的套件（pandas 3 需要 Python 3.11 以上）。測試用內建的 `unittest`：
 
 ```bash
+python3 -m pip install -r requirements.txt       # 第一次執行前，建議先建立 .venv
 python3 -m unittest discover -s tests -t . -v   # 全部測試
 python3 main.py                                  # 整合冒煙測試
 ```
@@ -85,6 +86,7 @@ CI（`.github/workflows/ci.yml`）每次 push 和開 PR 都會跑同樣的檢查
 | 不會在備料完成前開工 | 同上，另有晚備料的情境 |
 | 排程計入規格切換所需時間 | 同上 |
 | 能比較換線時間、總延遲及班別可行性 | `test_scheduling.py` |
+| 硫化班表通過課程檢核器（0 違規），存檔 KPI 與班表一致 | `test_curing.py` |
 | AI 解釋中的數字必須來自程式計算結果 | `test_ai_explainer.py` |
 | 使用者能看見建議並自行決定是否採用 | `test_integration.py` |
 
@@ -92,7 +94,7 @@ CI（`.github/workflows/ci.yml`）每次 push 和開 PR 都會跑同樣的檢查
 
 - 密鑰放 `.env`（已在 `.gitignore`），絕對不要 commit；GitHub Actions 要用時放 Repository Secrets。
 - 新增第三方套件時寫進 `requirements.txt` 並固定版本，同一個 PR 更新 CI 的安裝步驟。
-- CI 使用 Python 3.13；程式請相容 3.10 以上。
+- CI 使用 Python 3.13；程式請相容 3.10 以上（`src/scheduling/curing/` 因 pandas 3 需 3.11 以上）。
 
 ## 資料夾結構
 
@@ -110,9 +112,10 @@ CI（`.github/workflows/ci.yml`）每次 push 和開 PR 都會跑同樣的檢查
 ├── src/
 │   ├── contracts.py          # 共用資料格式（只由組員四修改）
 │   ├── data/                 # 組員一：讀取與檢查資料
-│   ├── scheduling/           # 組員二：排程引擎
+│   ├── scheduling/           # 組員二：排程引擎（curing/ 為硫化排程）
 │   ├── ai/                   # 組員三：排程說明
 │   └── ui/                   # 組員四：畫面呈現
+├── outputs/curing/           # 組員二：硫化排程的班表、KPI 與重排紀錄（程式產生，勿手改）
 ├── tests/                    # 驗收測試（每個模組一個測試檔）
 └── .github/                  # CI 與 PR 模板
 ```

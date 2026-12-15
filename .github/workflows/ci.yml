@@ -18,12 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      # 目前只用標準函式庫；requirements.txt 有套件後才安裝
+      # 硫化排程的測試會執行課程檢核器，需要 pandas 與 openpyxl
       - name: 安裝套件
-        run: |
-          if grep -qvE '^\s*(#|$)' requirements.txt; then
-            pip install -r requirements.txt
-          fi
+        run: pip install -r requirements.txt
       - name: 單元與驗收測試
         run: python -m unittest discover -s tests -t . -v
       - name: 整合冒煙測試（main.py）

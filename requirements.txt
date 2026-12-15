@@ -1,2 +1,4 @@
-# 第一版只使用 Python 標準函式庫。
-# 後續接入語言模型或網頁介面時，再由負責組員新增套件。
+# main.py 的四張工單示範只用 Python 標準函式庫，不需要安裝。
+# 以下是硫化排程（src/scheduling/curing）和它的測試需要的套件，供課程檢核器 check_schedule.py 讀取資料。
+pandas==3.1.2
+openpyxl==3.1.5
