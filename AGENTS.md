@@ -40,7 +40,7 @@
 | 1：資料與需求 | 排程規則、模擬案例、資料檢查 | `data/`、`src/data/` | `load_scenario(path) -> (orders, settings)` | `tests/test_data_loader.py` |
 | 2：排程最佳化 | 基準法、可行性、搜尋演算法與指標 | `src/scheduling/`、`outputs/curing/` | `build_schedules(orders, settings) -> (baseline, proposed)`；硫化排程試算 `preview_curing_schedule(context, strategy=...)` | `tests/test_scheduling.py`、`tests/test_curing.py` |
 | 3：生成式 AI | 自然語言輸入、排程說明、模型測試 | `src/ai/` | `explain(baseline, proposed) -> str` | `tests/test_ai_explainer.py`、`tests/test_ai_messages.py`、`tests/test_ai_summary.py`、`tests/test_ai_options.py` |
-| 4：介面與整合 | 畫面、比較結果呈現、整合與 Demo | `src/ui/`、`main.py`、`docs/index.html`、`docs/demo-data.js` | 呼叫上述介面 | `tests/test_integration.py` |
+| 4：介面與整合 | 畫面、比較結果呈現、整合與 Demo | `src/ui/`、`main.py`、`docs/index.html`、`docs/demo-data.js`、`docs/介面手冊.md` | 呼叫上述介面 | `tests/test_integration.py`、`tests/test_ui_export.py` |
 
 - `src/contracts.py`（共用資料格式）只由組員四修改；其他人先在群組或 PR 提需求。
 - 改介面（函式名稱、參數、回傳格式、`contracts.py` 的欄位）一定要在 PR 說明寫清楚，並標記受影響的組員。
@@ -88,7 +88,8 @@ CI（`.github/workflows/ci.yml`）每次 push 和開 PR 都會跑同樣的檢查
 | 能比較換線時間、總延遲及班別可行性 | `test_scheduling.py` |
 | 硫化班表通過課程檢核器（0 違規），存檔 KPI 與班表一致 | `test_curing.py` |
 | AI 解釋中的數字必須來自程式計算結果 | `test_ai_explainer.py` |
-| 使用者能看見建議並自行決定是否採用 | `test_integration.py` |
+| 使用者能看見建議並自行決定是否採用 | `test_integration.py`、`test_ui_export.py` |
+| 網頁顯示的數字和排程存檔一致，網頁資料沒有過期 | `test_ui_export.py` |
 
 ## 密鑰與套件
 
@@ -107,14 +108,15 @@ CI（`.github/workflows/ci.yml`）每次 push 和開 PR 都會跑同樣的檢查
 ├── docs/
 │   ├── 四人分工與介面.md      # 分工、介面約定、驗收指標
 │   ├── baseline/             # 人工排程的基準 KPI（比較排程改善幅度用）
-│   ├── index.html            # 組員四：多產線排程展示介面（靜態網頁）
-│   └── demo-data.js          # 展示介面用的模擬資料
+│   ├── 介面手冊.md            # 組員四：展示網頁的操作與維護說明
+│   ├── index.html            # 組員四：硫化排程展示介面（靜態網頁）
+│   └── demo-data.js          # 展示介面的資料（src/ui/export_demo.py 產生，勿手改）
 ├── src/
 │   ├── contracts.py          # 共用資料格式（只由組員四修改）
 │   ├── data/                 # 組員一：讀取與檢查資料
 │   ├── scheduling/           # 組員二：排程引擎（curing/ 為硫化排程）
 │   ├── ai/                   # 組員三：訊息解析、排程說明、變更摘要、方案比較
-│   └── ui/                   # 組員四：畫面呈現
+│   └── ui/                   # 組員四：畫面呈現、網頁資料匯出
 ├── outputs/curing/           # 組員二：硫化排程的班表、KPI 與重排紀錄（程式產生，勿手改）
 ├── tests/                    # 驗收測試（每個模組一個測試檔）
 └── .github/                  # CI 與 PR 模板

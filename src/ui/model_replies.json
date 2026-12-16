@@ -1,0 +1,464 @@
+{
+ "00a044e16c9ca4d8": {
+  "kind": "report",
+  "reason": "此訊息為設備課針對 C12 事件的回覆，確認已派員處理並說明無需重複開單，屬於向同事回報現場狀況。"
+ },
+ "081061dba9474f4b": {
+  "summary": "新增急單 WO2612R005（OE 車廠，200 條），交期 12/25 07:00。WO26120052、WO26120050、WO26120031、WO26120070 等工單將延遲，另有 8 張需留意。請先聯絡 WO26120052、WO26120050、WO26120031、WO26120070 的客戶協調交期。"
+ },
+ "0b17d2e9d28e8b50": {
+  "arrival_time": null,
+  "customer_type": "OE車廠",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "這是尚未下單的預測資訊，非新的變動。",
+  "size": null,
+  "version": null
+ },
+ "0bc383f0154e614d": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": 12,
+  "down_until": "2026-12-15 21:00",
+  "due_time": null,
+  "event_type": "機台故障",
+  "hours_from": "不明",
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": "C12",
+  "quantity": null,
+  "reason": "機台發生異常需停機維修，是新的變動。",
+  "size": null,
+  "version": null
+ },
+ "0bd8e327958448bd": {
+  "arrival_time": "2026-12-20 07:00",
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "物料到貨延遲",
+  "hours_from": null,
+  "lot_id": "LOT0023",
+  "order_id": null,
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "物料到貨時間比原定時間晚，是新的變動。",
+  "size": null,
+  "version": null
+ },
+ "1159f580567356c4": {
+  "arrival_time": null,
+  "customer_type": "OE車廠",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO26120045",
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "詢問工單進度，未提及新的變動或停機時間改變。",
+  "size": null,
+  "version": null
+ },
+ "13acfe42e3c703de": {
+  "summary": "新增急單 WO2612R002（外銷，480 條），交期 12/18 15:00，未來 24 小時內有 5 張工單安排變動。請依新班表確認 C12、C15、C21、C24 的安排。"
+ },
+ "1c982b8748307e11": {
+  "kind": "report",
+  "reason": "業務回報經銷商補貨小單需求並詢問能否與現有訂單合併生產。"
+ },
+ "1cbb239b8012d28b": {
+  "kind": "report",
+  "reason": "發送者向同事回報 LOT0023 鋼絲簾布已於指定時間到廠入庫且數量無誤的事項。"
+ },
+ "1ce25a3f35a748e8": {
+  "kind": "report",
+  "reason": "外銷業務回報歐洲經銷商追加訂單需求，要求趕上特定日期結關的櫃子。"
+ },
+ "2438895a7c8649df": {
+  "summary": "WO26120007 工單交期已調整至 12/21 15:00，該工單預計於 12/20 14:00 完工且無既有工單延遲影響。可回覆客戶 WO26120007，目前排程可準時交付。"
+ },
+ "2cdbb44fd933a8fd": {
+  "kind": "report",
+  "reason": "業務回報車廠乙下個月預測量可能增加 15% 的現場資訊給生管知悉。"
+ },
+ "2f8074247650e37d": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "品保課提醒抽檢比例調整及 X 光站忙碌狀況，明確表示不影響硫化排程，屬於不需重排的情況。",
+  "size": null,
+  "version": null
+ },
+ "3316982e6091222c": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": 16,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "機台故障",
+  "hours_from": "不明",
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": "C20",
+  "quantity": null,
+  "reason": "硫化機C20發生溫控異常停機，且預估停機時數為16小時，是新的變動。",
+  "size": null,
+  "version": null
+ },
+ "3339e50d8ba2eeb3": {
+  "kind": "report",
+  "reason": "成品倉回報 WO26120172 訂單備庫數量需調整為原數值的一半，並告知倉庫現仍有庫存。"
+ },
+ "3867da0fa97c1c2c": {
+  "kind": "report",
+  "reason": "業務回報物流車隊標案得標訊息並提供訂單細節"
+ },
+ "4074fb4009ec38ef": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": "C12",
+  "quantity": null,
+  "reason": "對先前通報的機台故障事件進行回覆或補充，時間與停機時數未改變。",
+  "size": null,
+  "version": null
+ },
+ "4321f0f10a4992ee": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "僅為一般人力提醒，無工單、機台或物料變動，不需重排。",
+  "size": null,
+  "version": null
+ },
+ "43850eda18c10504": {
+  "summary": "新增急單 WO2612R003（替換市場，60 條），交期 12/18 23:00，未來 24 小時內有 2 張工單安排變動。WO2612R003 於 C01 12/17 10:35 開始換線、12/17 11:20 生產 60 條，WO26120209 則從 C01 改至 C01、C07，其中 C07 於 12/20 18:55 生產 160 條。請依新班表確認 C01、C07 的安排。"
+ },
+ "46c1192ffa8571ae": {
+  "kind": "report",
+  "reason": "品保課通知生管因節假日排休導致人力不足，需特別注意現場人力配置。"
+ },
+ "49a23e5737b868a0": {
+  "summary": "新增急單 WO2612R002（外銷，480 條）後，既有工單有 11 張轉為延遲、2 張延遲更久，另有 3 張恢復準時。其中 WO26120040、WO26120052、WO26120014、WO26120184 等工單將無法趕上原交期，請先聯絡這些客戶協調。可回覆 WO2612R002 的客戶，目前排得進交期。"
+ },
+ "52c5e8c546b60eb9": {
+  "summary": "新增急單 WO2612R002（外銷，480 條），交期 12/18 15:00，未來 24 小時內有 56 張工單安排變動。請依新班表確認 C01、C04、C05、C07、C09、C21 的安排。"
+ },
+ "55080cbd7448002d": {
+  "arrival_time": null,
+  "customer_type": "外銷",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": "2026-12-21 15:00",
+  "event_type": "交期提前",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO26120007",
+  "pattern": "EC1",
+  "press": null,
+  "quantity": 40,
+  "reason": "已存在的工單交期被要求提前，是新的變動。",
+  "size": "165/65R13",
+  "version": "美規版"
+ },
+ "573ac65a09d67207": {
+  "kind": "report",
+  "reason": "品保課通知 UHP3 系列抽檢比例調整及 X 光站狀況，屬於向同事回報現場資訊。"
+ },
+ "575d74920cf2903d": {
+  "summary": "新增急單 WO2612R003（替換市場，60 條），交期 12/18 23:00。該工單可準時：預計 12/17 18:20 完工，交期 12/18 23:00。可以回覆 WO2612R003 的客戶，目前排得進交期。"
+ },
+ "6058d6368f6af171": {
+  "arrival_time": "2026-12-20 07:00",
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": "LOT0023",
+  "order_id": null,
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "物料到貨時間與先前通報一致，僅為補登資料，沒有新的變動。",
+  "size": null,
+  "version": null
+ },
+ "62e8eab851ecc2da": {
+  "summary": "新增急單 WO2612R005（OE 車廠，200 條），交期 12/25 07:00，未來 24 小時內有 22 張工單安排變動。請依新班表確認 C11、C12、C13、C17、C21、C22 的安排。"
+ },
+ "67c7781858acda18": {
+  "kind": "report",
+  "reason": "採購課回報鋼絲簾布因船期問題將延誤到貨，需通知生管調整排程。"
+ },
+ "67e73c9a4d047c14": {
+  "summary": "新增急單 WO2612R002（外銷，480 條）導致既有工單有 43 張轉為延遲、3 張延遲更久及 2 張恢復準時。其中 WO2612R002、WO26120097、WO26120079、WO26120189、WO26120175 等工單將無法按原交期出貨，另有 42 張需留意。請先聯絡上述五張工單的客戶協調交期。"
+ },
+ "67f20ecc26c4a70b": {
+  "summary": "新增急單 WO2612R002（外銷，480 條），導致既有工單有 9 張轉為延遲。其中 WO26120122、WO26120047、WO26120200、WO26120082 等需先聯絡客戶協調交期，而 WO2612R002 可準時於 12/18 15:00 交付。"
+ },
+ "789de28311cc0332": {
+  "summary": "新增急單 WO2612R002（外銷，480 條）原定交期為 12/18 15:00，但預計完工時間為 12/28 04:55，將比交期晚 229.9 小時。由於沒有既有工單因此延遲，請先聯絡 WO2612R002 的客戶協調交期。"
+ },
+ "7b38b57c6b12df28": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "不需重排",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": null,
+  "quantity": null,
+  "reason": "原定保養已完成且無停機影響，不需重排。",
+  "size": null,
+  "version": null
+ },
+ "7eb59e1c22103f86": {
+  "summary": "C12 機台故障停機，預計於 12/15 21:40 恢復，導致 WO26120221 與 WO26120025 兩張工單排程有變。請依新班表確認 C10、C12、C16 的安排。"
+ },
+ "81bb3f5da09b6441": {
+  "summary": "WO26120007 交期提前至 12/21 15:00，未來 24 小時內班表不變，請照原班表生產。"
+ },
+ "85d34a93abd2a8e3": {
+  "kind": "report",
+  "reason": "設備課回報 C05 機台昨日保養已完成並歸還生產線，屬於現場狀況回報。"
+ },
+ "8af24aa1220c1190": {
+  "summary": "因物料 LOT0023 延遲，預計 12/20 07:00 到貨，未來 24 小時內有 26 張工單安排變動。請依新班表確認 C01、C02、C06、C09、C14、C21 的安排。"
+ },
+ "8c823973f419aef4": {
+  "kind": "report",
+  "reason": "業務回報車廠甲臨時追加訂單並請求生管協助插單。"
+ },
+ "8c871573ede52cb7": {
+  "arrival_time": null,
+  "customer_type": "OE車廠",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": "2026-12-25 07:00",
+  "event_type": "急單插單",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO2612R005",
+  "pattern": "SUV4",
+  "press": null,
+  "quantity": 200,
+  "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+  "size": "235/60R18",
+  "version": "標準版"
+ },
+ "8cddb5b6e46b13b4": {
+  "arrival_time": null,
+  "customer_type": "OE車廠",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": "2026-12-16 07:00",
+  "event_type": "急單插單",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO2612R001",
+  "pattern": "TC2",
+  "press": null,
+  "quantity": 360,
+  "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+  "size": "215/55R16",
+  "version": "車廠配套版"
+ },
+ "8d9f89a0016c6fa3": {
+  "summary": "因物料 LOT0023 延遲至 12/20 07:00 到貨，導致 WO26120188、WO26120122、WO26120032、WO26120157、WO26120104 等工單無法準時完工。請先聯絡上述五張工單的客戶協調交期，其餘 48 張工單狀況請參閱完整清單。"
+ },
+ "93702ef3b4ca5ada": {
+  "kind": "report",
+  "reason": "業務詢問訂單 WO26120045 的預計完成時間以回應客戶出貨日需求"
+ },
+ "989a087d0d06dadc": {
+  "summary": "新增急單 WO2612R004（替換市場，300 條）交期 12/24 15:00，未來 24 小時內有 27 張工單安排變動。請依新班表確認 C01、C06、C07、C18、C21、C23 的安排。"
+ },
+ "9a49eb6e9111356c": {
+  "summary": "新增急單 WO2612R002（外銷，480 條），交期 12/18 15:00，未來 24 小時內有 52 張工單安排變動。請依新班表確認 C01、C03、C04、C05、C07、C18、C23 的安排。"
+ },
+ "a6da1f84e551f647": {
+  "summary": "WO26120172 已減量為 160 條，因無既有工單影響，預計於 12/22 05:35 完工並可準時交付。此安排無需聯絡客戶。"
+ },
+ "ae52210cca60f114": {
+  "arrival_time": null,
+  "customer_type": "外銷",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": "2026-12-18 15:00",
+  "event_type": "急單插單",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO2612R002",
+  "pattern": "UHP3",
+  "press": null,
+  "quantity": 480,
+  "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+  "size": "225/45R17",
+  "version": "標準版"
+ },
+ "b4e7bbef07a30e7b": {
+  "arrival_time": null,
+  "customer_type": "替換市場",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": "2026-12-24 15:00",
+  "event_type": "急單插單",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO2612R004",
+  "pattern": "LT6",
+  "press": null,
+  "quantity": 300,
+  "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+  "size": "215/65R16C",
+  "version": "標準版"
+ },
+ "b5b3e623fb59dd7d": {
+  "arrival_time": null,
+  "customer_type": "替換市場",
+  "down_hours": null,
+  "down_until": null,
+  "due_time": "2026-12-18 23:00",
+  "event_type": "急單插單",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO2612R003",
+  "pattern": "TC2",
+  "press": null,
+  "quantity": 60,
+  "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+  "size": "215/55R16",
+  "version": "美規版"
+ },
+ "b8bde8f28ca0546f": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "機台故障",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": null,
+  "pattern": null,
+  "press": "C20",
+  "quantity": null,
+  "reason": "機台剛發生異常而停機，是新的變動。",
+  "size": null,
+  "version": null
+ },
+ "b9e4356edc4b52d9": {
+  "summary": "C20 機台故障停機，預計於 12/21 18:30 恢復，導致 WO26120196（SUV4-2555020-STD）改至 C24 生產。請依新班表確認 C20、C24 的安排。"
+ },
+ "c256b98a28ce4e12": {
+  "kind": "report",
+  "reason": "外銷業務詢問 WO26120007 訂單能否提前至 12/21 下午 3 點前完工。"
+ },
+ "d1df618544a6699d": {
+  "kind": "report",
+  "reason": "業務回報車廠丙追加訂單並詢問因模具數量限制的最早可生產日期"
+ },
+ "d42cb0fe74f6e420": {
+  "kind": "report",
+  "reason": "夜班班長回報 C20 訂單已掛停機牌並指示暫勿拆卸模具，屬於現場狀況回報與作業請求。"
+ },
+ "dbf0f0e834cc497e": {
+  "summary": "新增急單 WO2612R002（外銷，480 條），交期 12/18 15:00。未來 24 小時內的班表不變，照原班表生產。"
+ },
+ "e0e8ed9ebb252e99": {
+  "arrival_time": null,
+  "customer_type": null,
+  "down_hours": null,
+  "down_until": null,
+  "due_time": null,
+  "event_type": "訂單減量",
+  "hours_from": null,
+  "lot_id": null,
+  "order_id": "WO26120172",
+  "pattern": null,
+  "press": null,
+  "quantity": 160,
+  "reason": "已存在的工單數量要減少，是新的變動。",
+  "size": null,
+  "version": null
+ },
+ "e4a7fe2a28774f4f": {
+  "A": "讓急單 WO2612R002 準時且 A 級未準時最少，但換模次數最多。",
+  "B": "讓準時工單最多且改動既有工單為零，但急單 WO2612R002 晚 229.9 小時。",
+  "C": "讓換模次數最少，但急單 WO2612R002 晚 78 小時、準時工單最少且 A 級未準時最多。",
+  "D": "讓急單 WO2612R002 準時、A 級未準時最少且延遲總時數最低，但各項都不是最差。"
+ },
+ "e6123be6d4c3336a": {
+  "kind": "report",
+  "reason": "夜班班長回報 C20 因溫控異常及待料導致停機約 16 小時。"
+ },
+ "ea022fb43d6efe5f": {
+  "summary": "C20 機台故障停機，預計 12/21 18:30 恢復，導致 WO26120196（替換市場，B 級，100 條）與 WO26120147（替換市場，B 級，110 條）無法趕上交期。請先聯絡 WO26120196、WO26120147 的客戶協調交期。"
+ },
+ "ea5e870c50eeaf62": {
+  "kind": "report",
+  "reason": "硫化課班長回報 C12 膠囊破裂導致停機維修及預計復工時間"
+ },
+ "f0ce761388b476ce": {
+  "summary": "新增急單 WO2612R001（OE 車廠，360 條），交期 12/16 07:00。未來 24 小時內班表不變，請照原班表生產。"
+ },
+ "f61688eb3172184e": {
+  "summary": "WO26120172 工單已減量為 160 條。未來 24 小時內班表不變，請照原班表生產。"
+ },
+ "f676890e2a77d903": {
+  "summary": "新增急單 WO2612R004（替換市場，300 條），預計 12/24 09:30 完工以滿足 12/24 15:00 交期。此調整導致既有工單中 9 張轉為延遲、13 張延遲更久，另有 9 張恢復準時。請先回覆 WO2612R004 客戶確認可準時交付，並聯絡 WO26120052、WO26120014、WO26120050、WO26120103 等客戶協調交期。"
+ },
+ "f9f7f9a1acafade1": {
+  "summary": "新增急單 WO2612R001（OE 車廠，360 條）交期為 12/16 07:00，但預計完工時間為 12/24 20:30，將比交期晚 205.5 小時。由於沒有既有工單因此延遲，請先聯絡 WO2612R001 的客戶協調交期。"
+ },
+ "fa3379a6f6f32735": {
+  "summary": "C12 機台故障停機，預計於 12/15 21:40 恢復，導致工單 WO26120025 轉為延遲。該工單原定 12/16 07:01 完工，現預計 12/27 06:45 完工，將比交期 12/18 15:00 晚 207.8 小時。請先聯絡 WO26120025 的客戶協調交期。"
+ }
+}

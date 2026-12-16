@@ -4,519 +4,604 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c2d">
-  <meta name="description" content="多產線輪胎智慧排程 AI 助理展示介面。">
+  <meta name="description" content="輪胎硫化排程 AI 助理展示介面，使用教學用模擬資料。">
   <title>M Factory｜智慧排程中樞</title>
   <style>
     :root {
-      --navy: #101c2d;
-      --navy-2: #18283d;
-      --ink: #1a2a40;
-      --muted: #718096;
-      --subtle: #9aa8ba;
-      --line: #e5eaf1;
-      --canvas: #f4f6f9;
-      --surface: #ffffff;
-      --blue: #386be8;
-      --blue-soft: #edf3ff;
-      --green: #21866d;
-      --green-soft: #e9f7f2;
-      --amber: #c27922;
-      --amber-soft: #fff5e8;
-      --red: #c45b5a;
-      --red-soft: #fff0ef;
+      --navy: #101c2d; --ink: #1a2a40; --text: #44546c; --muted: #5f6f86; --line: #e1e7ef;
+      --canvas: #f4f6f9; --surface: #fff; --blue: #386be8; --blue-soft: #edf3ff;
+      --green: #1d7a62; --green-soft: #e9f7f2; --amber: #8a5a12; --amber-soft: #fff5e8;
+      --red: #b93a34; --red-soft: #fff0ef;
+      --bar-same: #b9c6d8; --bar-moved: #386be8; --bar-late: #d0453f;
       --shadow: 0 12px 32px rgba(20, 39, 64, .055);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      color: var(--ink);
-      font-size: 15px;
+      color: var(--ink); font-size: 15px; scroll-behavior: smooth;
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; background: var(--canvas); }
-    button, input, select { font: inherit; }
+    button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    .shell { min-height: 100vh; display: grid; grid-template-columns: 236px minmax(0, 1fr); }
-    .sidebar {
-      background: var(--navy); color: #dce5f2; padding: 25px 15px 18px;
-      display: flex; flex-direction: column; min-height: 100vh;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 30px; color: white; text-decoration: none; }
-    .brand-mark { width: 39px; height: 39px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: linear-gradient(145deg, #527ef2, #6c92fb); box-shadow: 0 8px 18px #27457780; }
-    .brand strong { display: block; font-size: 15px; letter-spacing: .03em; }
-    .brand small { display: block; margin-top: 3px; color: #8fa2bd; font-size: 10px; letter-spacing: .14em; }
-    .nav-label { color: #788ba6; font-size: 10px; font-weight: 700; letter-spacing: .13em; padding: 12px 13px 9px; }
+    :focus-visible { outline: 3px solid #8eacec; outline-offset: 2px; }
+    h1, h2, h3, p { margin: 0; }
+
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .sidebar { background: var(--navy); color: #dce5f2; padding: 25px 15px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 26px; color: #fff; text-decoration: none; }
+    .brand-mark { width: 39px; height: 39px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: linear-gradient(145deg, #527ef2, #6c92fb); }
+    .brand strong { display: block; font-size: 15px; }
+    .brand small { display: block; margin-top: 3px; color: #9fb0c8; font-size: 12px; }
     .nav { display: grid; gap: 5px; }
-    .nav a { min-height: 43px; display: flex; align-items: center; gap: 12px; padding: 0 13px; color: #aebdd0; border-radius: 9px; text-decoration: none; font-size: 13px; transition: .18s ease; }
-    .nav a:hover { color: white; background: #ffffff12; }
-    .nav a.active { color: white; background: #2c4261; box-shadow: inset 3px 0 #6e94ff; }
-    .nav-icon { width: 18px; text-align: center; color: #9fb7dc; font-size: 16px; }
-    .sidebar-spacer { flex: 1; }
-    .side-note { margin: 16px 4px 16px; padding: 14px; border: 1px solid #ffffff1a; background: #ffffff08; border-radius: 12px; }
-    .side-note .note-title { color: #e9f1fc; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .side-note p { margin: 8px 0 0; color: #93a6bf; font-size: 11px; line-height: 1.65; }
-    .note-dot { width: 7px; height: 7px; border-radius: 100%; background: #f0b451; box-shadow: 0 0 0 4px #f0b45120; }
-    .user { display: flex; align-items: center; gap: 10px; padding: 14px 8px 0; border-top: 1px solid #ffffff15; }
-    .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #dfe9fb; color: #345a9a; font-weight: 700; font-size: 12px; }
-    .user b { display: block; color: #f2f5fa; font-size: 12px; }
-    .user small { color: #8799b2; font-size: 10px; }
-    main { min-width: 0; padding: 0 30px 30px; }
-    .topbar { min-height: 78px; display: flex; justify-content: space-between; align-items: center; gap: 18px; border-bottom: 1px solid #e7ebf0; margin-bottom: 26px; }
-    .crumb { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
-    h1 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+    .nav a { min-height: 42px; display: flex; align-items: center; padding: 0 13px; color: #c2cede; border-radius: 9px; text-decoration: none; font-size: 14px; }
+    .nav a:hover { color: #fff; background: #ffffff14; }
+    .side-note { margin-top: auto; padding: 14px; border: 1px solid #ffffff1a; background: #ffffff08; border-radius: 12px; font-size: 12px; line-height: 1.7; color: #a9b9ce; }
+    .side-note b { display: block; color: #e9f1fc; margin-bottom: 4px; }
+
+    main { min-width: 0; padding: 0 28px 30px; }
+    .topbar { min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+    h1 { font-size: 21px; letter-spacing: -.02em; }
     .top-actions { display: flex; align-items: center; gap: 10px; }
-    .shift-chip, .demo-chip { border: 1px solid var(--line); background: white; color: #617087; border-radius: 8px; padding: 8px 11px; font-size: 11px; white-space: nowrap; }
-    .demo-chip { color: #84612d; border-color: #f3dfc5; background: #fff9f0; font-weight: 700; }
-    .button { border: 1px solid var(--line); background: white; border-radius: 8px; color: #34445b; padding: 9px 12px; font-weight: 650; font-size: 12px; transition: .18s ease; }
-    .button:hover { border-color: #9db4e7; color: var(--blue); transform: translateY(-1px); }
-    .button.primary { background: var(--blue); border-color: var(--blue); color: white; box-shadow: 0 5px 12px #386be82b; }
-    .hero { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 0 0 20px; }
-    .eyebrow { color: var(--blue); font-weight: 750; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
-    h2 { margin: 7px 0 6px; font-size: clamp(21px, 2.2vw, 29px); letter-spacing: -.04em; }
-    .hero p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-    .hero-meta { color: #6d7b90; text-align: right; font-size: 11px; white-space: nowrap; }
-    .hero-meta strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 13px; }
-    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
-    .kpi { min-height: 119px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
-    .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #63728a; font-size: 11px; font-weight: 650; }
-    .kpi-icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #4c6ca4; background: #edf3fc; font-size: 14px; }
-    .kpi-value { margin-top: 9px; font-size: 25px; line-height: 1.1; font-weight: 760; letter-spacing: -.04em; }
-    .kpi-value small { font-size: 12px; letter-spacing: 0; font-weight: 600; color: #708096; }
-    .kpi-foot { margin-top: 6px; color: #8794a7; font-size: 10px; }
-    .positive { color: var(--green); font-weight: 700; }
-    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(295px, .83fr); gap: 16px; align-items: stretch; }
-    .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); min-width: 0; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 15px; }
-    .panel-title { margin: 0; font-size: 14px; font-weight: 750; }
-    .panel-sub { margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .segmented { display: inline-flex; padding: 3px; border-radius: 8px; background: #f0f3f8; gap: 3px; }
-    .segmented button { border: 0; border-radius: 6px; padding: 7px 10px; background: transparent; color: #738097; font-size: 10px; font-weight: 650; }
-    .segmented button.active { background: white; color: var(--blue); box-shadow: 0 1px 4px #2033501a; }
-    .timeline-wrap { overflow-x: auto; padding: 0 18px 14px; }
-    .timeline-inner { min-width: 650px; }
-    .timeline-head, .lane-row { display: grid; grid-template-columns: 105px minmax(0, 1fr); align-items: center; }
-    .timeline-head { height: 31px; color: #8a98ab; font-size: 10px; border-bottom: 1px solid var(--line); }
-    .axis { position: relative; height: 100%; }
-    .axis span { position: absolute; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
-    .axis span:first-child { transform: translateY(-50%); }
-    .axis span:last-child { transform: translate(-100%, -50%); }
-    .lane-row { min-height: 62px; border-bottom: 1px solid #f0f2f5; }
-    .lane-label { padding-left: 2px; }
-    .lane-label strong { display: block; font-size: 12px; }
-    .lane-label small { display: block; margin-top: 4px; color: #8996a8; font-size: 9px; }
-    .track { height: 36px; position: relative; border-radius: 5px; background-color: #f8fafc; background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(11.111% - 1px), #e5eaf0 calc(11.111% - 1px), #e5eaf0 11.111%); }
-    .downtime { position: absolute; inset-block: 0; background: repeating-linear-gradient(135deg, #d9dee7, #d9dee7 4px, #e9edf2 4px, #e9edf2 8px); border-left: 1px solid #b8c2d0; border-right: 1px solid #b8c2d0; opacity: .9; z-index: 1; }
-    .bar { position: absolute; top: 5px; height: 26px; border-radius: 5px; color: #233552; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-size: 9px; font-weight: 750; letter-spacing: -.02em; border: 1px solid transparent; z-index: 2; transition: .15s; cursor: pointer; }
-    .bar:hover, .bar.selected { z-index: 5; transform: translateY(-2px); box-shadow: 0 4px 10px #192c482b; outline: 2px solid white; }
-    .family-X { background: #dce8ff; border-color: #c0d4ff; }
-    .family-Y { background: #d8f0e8; border-color: #b4e1d2; }
-    .family-Z { background: #fbe9cc; border-color: #f4d5a1; }
-    .bar.urgent::after { content: ""; position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; border-radius: 50%; background: #cf5c50; }
-    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 2px 0; color: #748197; font-size: 10px; }
-    .legend-item { display: flex; align-items: center; gap: 6px; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-    .legend-hatch { background: repeating-linear-gradient(135deg, #d9dee7, #d9dee7 3px, #eef1f5 3px, #eef1f5 6px); }
-    .ai-panel { display: flex; flex-direction: column; min-height: 380px; overflow: hidden; }
-    .ai-head { padding: 17px 18px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .ai-title-wrap { display: flex; gap: 10px; align-items: center; }
-    .ai-logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, #e7edff, #dce8ff); color: var(--blue); font-weight: 800; }
-    .ai-title { font-size: 13px; font-weight: 750; }
-    .ai-caption { color: #8a97a9; font-size: 10px; margin-top: 3px; }
-    .static-pill { padding: 5px 7px; color: #8a6b3a; background: #fff5e8; border-radius: 6px; font-size: 9px; font-weight: 750; white-space: nowrap; }
-    .messages { flex: 1; min-height: 155px; max-height: 250px; overflow-y: auto; padding: 16px 15px; display: flex; flex-direction: column; gap: 11px; }
-    .message { max-width: 95%; padding: 10px 11px; border-radius: 10px; font-size: 11px; line-height: 1.65; white-space: pre-line; }
-    .message.assistant { align-self: flex-start; color: #44546c; background: #f3f6fa; border-bottom-left-radius: 3px; }
-    .message.user { align-self: flex-end; color: white; background: var(--blue); border-bottom-right-radius: 3px; }
-    .message small { display: block; margin-top: 6px; color: #8a97a9; font-size: 9px; }
-    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 15px 12px; }
-    .suggestions button { padding: 6px 8px; border: 1px solid #e4e9f0; border-radius: 7px; background: white; color: #60718a; font-size: 9px; }
-    .suggestions button:hover { border-color: #aac0ef; color: var(--blue); }
-    .ask { display: flex; gap: 7px; padding: 12px; border-top: 1px solid var(--line); background: #fbfcfe; }
-    .ask input { min-width: 0; flex: 1; border: 1px solid #e1e7ef; border-radius: 8px; padding: 9px 10px; outline: none; background: white; color: var(--ink); font-size: 11px; }
-    .ask input:focus { border-color: #8eacec; box-shadow: 0 0 0 3px #386be815; }
-    .ask button { border: 0; border-radius: 8px; background: var(--blue); color: white; padding: 0 12px; font-size: 11px; font-weight: 700; }
-    .compare-panel { margin-top: 16px; padding: 17px 20px; display: grid; grid-template-columns: minmax(180px, .8fr) repeat(4, minmax(110px, 1fr)); gap: 12px; align-items: center; }
-    .compare-intro h3 { margin: 0 0 5px; font-size: 13px; }
-    .compare-intro p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
-    .compare-stat { border-left: 1px solid var(--line); padding-left: 13px; }
-    .compare-stat span { display: block; color: #8794a6; font-size: 10px; }
-    .compare-stat strong { display: block; margin-top: 5px; font-size: 15px; }
-    .compare-stat small { display: block; margin-top: 3px; color: #7a899d; font-size: 9px; }
-    .orders-panel { margin-top: 16px; }
-    .orders-tools { display: flex; align-items: center; gap: 8px; }
-    .search, .select { border: 1px solid #e0e6ee; border-radius: 8px; background: white; color: #58677e; font-size: 10px; padding: 8px 10px; outline: none; }
-    .search { width: 155px; }
-    .select { min-width: 95px; }
-    .select:focus, .search:focus { border-color: #94b0eb; }
-    .table-wrap { overflow-x: auto; }
-    table { border-collapse: collapse; width: 100%; min-width: 720px; text-align: left; }
-    th { padding: 10px 18px; color: #8290a3; background: #f9fafc; border-block: 1px solid #edf0f4; font-size: 10px; font-weight: 700; }
-    td { padding: 11px 18px; border-bottom: 1px solid #f0f2f5; color: #4a5b71; font-size: 11px; }
-    tr[data-order] { cursor: pointer; transition: background .12s; }
-    tr[data-order]:hover, tr[data-order].selected { background: #f3f7ff; }
-    td:first-child { color: #243650; font-weight: 750; }
-    .family-tag { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 21px; border-radius: 5px; font-weight: 750; font-size: 10px; }
-    .urgent-tag { color: #b65a4e; background: var(--red-soft); padding: 4px 6px; border-radius: 5px; font-size: 9px; font-weight: 700; }
-    .normal-tag { color: #7b8798; background: #f1f3f6; padding: 4px 6px; border-radius: 5px; font-size: 9px; }
-    .status-ok { color: #22816a; font-weight: 700; }
-    .empty { padding: 26px; color: #7b899c; text-align: center; font-size: 12px; }
-    footer { margin-top: 18px; padding: 14px 4px; border-top: 1px solid #e4e9f0; color: #8996a8; font-size: 10px; line-height: 1.7; }
-    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 10; padding: 11px 15px; background: #18283d; color: white; box-shadow: 0 9px 26px #10203935; border-radius: 8px; font-size: 11px; opacity: 0; transform: translateY(8px); transition: .22s; pointer-events: none; }
-    .toast.show { opacity: 1; transform: translateY(0); }
-    @media (max-width: 1150px) {
-      .shell { grid-template-columns: 205px minmax(0, 1fr); }
-      main { padding-inline: 20px; }
-      .dashboard-grid { grid-template-columns: minmax(0, 1.35fr) minmax(280px, .9fr); }
-      .compare-panel { grid-template-columns: repeat(4, 1fr); }
-      .compare-intro { grid-column: 1 / -1; }
-      .compare-stat:first-of-type { border-left: 0; padding-left: 0; }
-    }
-    @media (max-width: 900px) {
-      .shell { grid-template-columns: 1fr; }
-      .sidebar { min-height: auto; padding: 12px 18px; flex-direction: row; align-items: center; gap: 12px; }
-      .brand { padding: 0; flex-shrink: 0; }
-      .nav-label, .sidebar-spacer, .side-note, .user { display: none; }
-      .nav { display: flex; flex: 1; justify-content: flex-end; }
-      .nav a { min-height: 36px; padding-inline: 10px; }
-      .nav a span:last-child { display: none; }
-      main { padding: 0 20px 24px; }
-      .dashboard-grid { grid-template-columns: 1fr; }
-      .ai-panel { min-height: 330px; }
-      .messages { max-height: 180px; }
+    .demo-chip { color: var(--amber); border: 1px solid #f3dfc5; background: #fff9f0; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .button { border: 1px solid #cfd8e4; background: #fff; border-radius: 8px; color: #34445b; padding: 8px 13px; font-weight: 650; font-size: 13px; white-space: nowrap; }
+    .button:hover { border-color: #7d9be0; color: var(--blue); }
+    .button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .button.primary:hover { background: #2c5bd0; color: #fff; }
+
+    .steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(98px, 1fr); gap: 6px; overflow-x: auto; padding: 3px 3px 8px; margin: 0 -3px 14px; }
+    .step { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 10px; min-width: 0; }
+    .step b { display: block; font-size: 13px; }
+    .step span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+    .step:hover { border-color: #9db4e7; }
+    .step[aria-pressed=true] { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 3px 0 var(--blue); }
+
+    .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); min-width: 0; margin-bottom: 16px; scroll-margin-top: 12px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 16px 20px 13px; }
+    .panel-head h3 { font-size: 16px; }
+    .panel-sub { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .event { padding: 16px 20px; display: flex; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; align-items: center; }
+    .event h2 { font-size: 19px; letter-spacing: -.02em; line-height: 1.4; }
+    .segmented { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 9px; background: #edf1f6; gap: 3px; }
+    .segmented button { border: 0; border-radius: 7px; padding: 7px 12px; background: transparent; color: #55657c; font-size: 13px; font-weight: 650; }
+    .segmented button[aria-pressed=true] { background: #fff; color: var(--blue); box-shadow: 0 1px 4px #2033502b; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .kpi { padding: 15px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+    .kpi > span { color: var(--muted); font-size: 13px; font-weight: 650; }
+    .kpi strong { display: block; margin: 6px 0 4px; font-size: 26px; line-height: 1.1; letter-spacing: -.03em; }
+    .kpi strong small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+    .kpi p { font-size: 13px; color: var(--muted); }
+    .good { color: var(--green); font-weight: 700; } .bad { color: var(--red); font-weight: 700; }
+
+    .table-wrap { overflow: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid #edf0f4; color: var(--text); vertical-align: top; }
+    th { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 20px; }
+    .compare { min-width: 640px; table-layout: fixed; }
+    .compare th:first-child { width: 128px; }
+    .compare thead th { color: var(--ink); font-size: 14px; background: #f9fafc; white-space: normal; }
+    .compare thead small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+    .compare .current { background: #f6f9ff; }
+    .compare td { font-variant-numeric: tabular-nums; }
+    .compare td .best { font-weight: 750; color: var(--ink); }
+    .best-mark { margin-left: 6px; font-size: 12px; color: var(--green); font-weight: 700; }
+    .compare .words td { line-height: 1.65; font-size: 13px; }
+    .compare tr:last-child th, .compare tr:last-child td { border-bottom: 0; }
+    .chosen { display: inline-block; color: var(--green); font-weight: 700; margin-right: 8px; }
+    .note { margin: 0 20px 16px; padding: 10px 13px; border-radius: 9px; background: #f5f7fa; color: var(--text); font-size: 13px; line-height: 1.7; }
+
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #eef1f5; color: #55657c; }
+    .pill.ok { background: var(--green-soft); color: var(--green); } .pill.late { background: var(--red-soft); color: var(--red); }
+    .pill.ai { background: var(--blue-soft); color: #2854c4; } .pill.ask-person { background: var(--amber-soft); color: var(--amber); }
+
+    .gantt-wrap { overflow-x: auto; padding: 0 20px 6px; }
+    .gantt { min-width: 760px; position: relative; }
+    .axis, .lane { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; }
+    .axis { height: 28px; font-size: 12px; color: var(--muted); }
+    .axis > div { grid-column: 2; }
+    .axis > div, .track { position: relative; height: 100%; }
+    .axis span { position: absolute; top: 5px; padding-left: 4px; white-space: nowrap; }
+    .lane { height: 23px; }
+    .lane > span { font-size: 12px; font-weight: 700; color: #55657c; }
+    .track { border-bottom: 1px solid #edf0f4; }
+    .grid-line { position: absolute; top: 28px; bottom: 0; width: 1px; background: #e4e9f0; pointer-events: none; }
+    .now-line { position: absolute; top: 4px; bottom: 0; width: 2px; background: var(--ink); z-index: 4; pointer-events: none; }
+    .now-line span { position: absolute; top: 0; left: 5px; padding: 1px 6px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; }
+    .now-line.flip span { left: auto; right: 5px; }
+    .stop { position: absolute; inset-block: 1px; background: repeating-linear-gradient(135deg, #c5ccd7, #c5ccd7 3px, #e9edf2 3px, #e9edf2 7px); }
+    .bar, .setup { position: absolute; cursor: pointer; }
+    .bar { top: 3px; height: 16px; border-radius: 3px; background: var(--bar-same); color: #22324a; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 16px; text-align: center; min-width: 2px; border-right: 1px solid #fff; }
+    .setup { top: 9px; height: 4px; background: #7f8ea3; min-width: 1px; }
+    .bar.moved { background: var(--bar-moved); color: #fff; }
+    .bar.late { background: var(--bar-late); color: #fff; }
+    .bar.late.moved { box-shadow: inset 0 -4px 0 var(--navy); }
+    .bar.target { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 2; }
+    .bar:hover { filter: brightness(1.1); outline: 2px solid var(--ink); z-index: 3; }
+    .gantt.picking .bar:not(.picked), .gantt.picking .setup:not(.picked) { opacity: .22; }
+    .bar.picked { outline: 2px solid var(--ink); z-index: 3; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 20px 16px; color: var(--text); font-size: 13px; }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .legend i { width: 16px; height: 12px; border-radius: 3px; display: inline-block; position: static; min-width: 0; border: 0; }
+    .legend i.setup { height: 4px; } .legend i.target { outline-offset: 0; background: #fff; }
+    .tip { position: fixed; z-index: 20; max-width: 300px; padding: 10px 12px; border-radius: 9px; background: var(--navy); color: #dce5f2; font-size: 13px; line-height: 1.65; pointer-events: none; white-space: pre-line; }
+    .tip b { display: block; color: #fff; font-size: 14px; }
+
+    .two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 16px; }
+    .draft { padding: 0 20px 18px; font-size: 14px; line-height: 1.75; color: var(--text); }
+    .draft .lead { color: var(--ink); font-size: 15px; margin-bottom: 8px; }
+    .draft ul { margin: 0 0 8px; padding-left: 20px; } .draft li { margin-bottom: 4px; }
+    .draft .todo { padding: 9px 12px; background: var(--blue-soft); border-radius: 8px; color: var(--ink); margin: 10px 0; }
+    .draft details { font-size: 13px; color: var(--muted); }
+    .draft-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    .ask-panel { display: flex; flex-direction: column; }
+    .chat { flex: 1 1 220px; min-height: 220px; max-height: 420px; overflow-y: auto; padding: 4px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .bubble { max-width: 94%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.7; white-space: pre-line; align-self: flex-start; background: #f1f4f8; color: var(--text); }
+    .bubble.user { align-self: flex-end; color: #fff; background: var(--blue); }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 12px; }
+    .suggestions button { padding: 6px 10px; border: 1px solid #d8e0ea; border-radius: 7px; background: #fff; color: #4b5b73; font-size: 13px; }
+    .suggestions button:hover { border-color: #7d9be0; color: var(--blue); }
+    .ask { display: flex; gap: 7px; padding: 12px 18px; border-top: 1px solid var(--line); }
+    .ask input { min-width: 0; flex: 1; }
+    .field { border: 1px solid #cfd8e4; border-radius: 8px; background: #fff; font-size: 13px; padding: 8px 10px; }
+
+    .messages { max-height: 430px; }
+    .messages table { min-width: 860px; } .messages td { line-height: 1.65; }
+    .messages .raw { white-space: pre-line; width: 36%; } .messages th:last-child { width: 250px; } .messages small { color: var(--muted); font-size: 12px; }
+    .messages thead th, .orders thead th { position: sticky; top: 0; background: #f9fafc; z-index: 1; }
+    .linkish { border: 0; background: none; padding: 0; color: #2854c4; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .orders { max-height: 480px; } .orders table { min-width: 940px; } .orders td { font-variant-numeric: tabular-nums; }
+    .orders tr.picked { background: var(--blue-soft); }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+    .empty { padding: 24px 20px; color: var(--muted); }
+    footer { color: var(--muted); font-size: 13px; line-height: 1.7; padding: 4px; }
+
+    dialog { border: 0; border-radius: 14px; padding: 22px 24px; max-width: 460px; width: calc(100% - 32px); color: var(--ink); box-shadow: 0 24px 60px #10203955; }
+    dialog::backdrop { background: #10203980; }
+    dialog h3 { font-size: 17px; } dialog ul { padding-left: 20px; line-height: 1.8; font-size: 14px; color: var(--text); margin: 12px 0; }
+    dialog p { font-size: 13px; color: var(--muted); line-height: 1.7; }
+    dialog div { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 30; padding: 11px 15px; background: var(--navy); color: #fff; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    @media (max-width: 1000px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
+      .brand { padding: 0; } .brand small, .side-note { display: none; }
+      .nav { display: flex; margin-left: auto; overflow-x: auto; } .nav a { padding: 0 9px; font-size: 13px; white-space: nowrap; }
+      main { padding: 0 16px 24px; }
+      .two { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 620px) {
-      .sidebar { padding: 10px 12px; }
-      .brand-mark { width: 34px; height: 34px; }
-      .brand strong { font-size: 12px; }
-      .brand small { font-size: 8px; }
-      .nav a { padding: 0 8px; }
-      main { padding: 0 12px 20px; }
-      .topbar { min-height: 67px; margin-bottom: 19px; }
-      .top-actions { gap: 5px; }
-      .top-actions .shift-chip { display: none; }
-      .top-actions .button { padding: 8px; font-size: 10px; }
-      .hero { display: block; }
-      .hero-meta { text-align: left; margin-top: 10px; }
+      .brand span:last-child { display: none; }
       .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-      .kpi { min-height: 108px; padding: 13px; }
-      .kpi-value { font-size: 22px; }
-      .panel-head { padding: 14px 13px 12px; }
-      .timeline-wrap { padding-inline: 11px; }
-      .compare-panel { grid-template-columns: repeat(2, 1fr); padding: 14px; }
-      .compare-stat { border-left: 0; padding-left: 0; }
-      .orders-tools { flex-wrap: wrap; }
-      .search { flex: 1; width: 100%; }
-      .select { flex: 1; }
-      th, td { padding-inline: 12px; }
+      .kpi { padding: 12px; } .kpi strong { font-size: 22px; }
+      .panel-head, .event { padding: 14px; } .note { margin-inline: 14px; }
     }
+    @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } .toast { transition: none; } }
   </style>
 </head>
 <body>
   <div class="shell" id="top">
     <aside class="sidebar">
-      <a class="brand" href="#top" aria-label="M Factory 首頁">
-        <span class="brand-mark">M</span>
-        <span><strong>M FACTORY</strong><small>SMART PRODUCTION</small></span>
-      </a>
-      <div class="nav-label">生產管理</div>
+      <a class="brand" href="#top"><span class="brand-mark">M</span><span><strong>M FACTORY</strong><small>硫化排程助理</small></span></a>
       <nav class="nav" aria-label="主要導覽">
-        <a class="active" href="#schedule"><span class="nav-icon">▦</span><span>排程總覽</span></a>
-        <a href="#orders"><span class="nav-icon">▤</span><span>工單明細</span></a>
-        <a href="#assistant"><span class="nav-icon">✧</span><span>排程助理</span></a>
+        <a href="#compare">方案比較</a>
+        <a href="#schedule">甘特圖</a>
+        <a href="#drafts">變更摘要</a>
+        <a href="#messages">現場訊息</a>
+        <a href="#orders">工單明細</a>
       </nav>
-      <div class="sidebar-spacer"></div>
-      <div class="side-note">
-        <div class="note-title"><span class="note-dot"></span> 靜態展示模式</div>
-        <p>此頁使用預先計算的模擬資料與示範問答，不會連線 Ollama 或設備。</p>
-      </div>
-      <div class="user"><span class="avatar">YC</span><span><b>展示帳號</b><small>排程工程師</small></span></div>
+      <div class="side-note"><b>靜態展示版</b>結果都是事先算好的模擬資料。這個網頁不會重新排程，也不會控制任何設備。</div>
     </aside>
 
     <main>
       <header class="topbar">
-        <div><div class="crumb">製造營運　/　生產計畫</div><h1>排程總覽</h1></div>
+        <h1>排程總覽</h1>
         <div class="top-actions">
-          <span class="shift-chip">日班　08:00 – 17:00</span>
-          <span class="demo-chip">● 模擬資料</span>
-          <button class="button" id="exportCsv" type="button">匯出 CSV</button>
+          <span class="demo-chip">模擬資料</span>
+          <button class="button" id="exportCsv" type="button">匯出這份班表</button>
         </div>
       </header>
 
-      <section class="hero">
-        <div>
-          <div class="eyebrow">M FACTORY · SCHEDULING WORKSPACE</div>
-          <h2>把產線排程，變成清楚的決策。</h2>
-          <p>在同一個畫面比較多產線方案、追蹤急單進度，並用自然語言查詢排程。</p>
+      <div class="steps" id="steps" role="group" aria-label="選擇事件"></div>
+
+      <section class="panel event">
+        <div><h2 id="eventTitle"></h2><p class="panel-sub" id="eventNote"></p></div>
+        <div class="segmented" id="planTabs" role="group" aria-label="選擇要看的班表"></div>
+      </section>
+
+      <section class="kpis" id="kpis" aria-label="目前班表的指標"></section>
+
+      <section class="panel" id="compare">
+        <div class="panel-head"><div><h3>方案比較</h3><p class="panel-sub" id="compareSub"></p></div></div>
+        <div class="table-wrap" id="compareTable"></div>
+        <p class="note" id="compareNote"></p>
+      </section>
+
+      <section class="panel" id="schedule">
+        <div class="panel-head">
+          <div><h3>硫化機甘特圖</h3><p class="panel-sub" id="ganttSub"></p></div>
+          <div class="segmented" id="zoom" role="group" aria-label="時間範圍">
+            <button type="button" data-zoom="all" aria-pressed="true">兩週全覽</button>
+            <button type="button" data-zoom="near" aria-pressed="false">放大三天</button>
+          </div>
         </div>
-        <div class="hero-meta"><strong>今日生產計畫</strong><span>3 條產線　·　20 張工單　·　3 張急單</span></div>
+        <div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
+        <div class="legend">
+          <span><i class="bar"></i>準時，沒有變動</span>
+          <span><i class="bar moved"></i>準時，這次有變動</span>
+          <span><i class="bar late"></i>延遲</span>
+          <span><i class="bar late moved"></i>延遲，這次有變動</span>
+          <span><i class="bar target"></i>事件工單</span>
+          <span><i class="setup"></i>換線</span>
+          <span><i class="stop"></i>保養或故障</span>
+        </div>
       </section>
 
-      <section class="kpis" aria-label="排程摘要">
-        <article class="kpi"><div class="kpi-top"><span>已排工單</span><span class="kpi-icon">▤</span></div><div class="kpi-value" id="kpiOrders">20</div><div class="kpi-foot">涵蓋全部可排工單</div></article>
-        <article class="kpi"><div class="kpi-top"><span>準時交付</span><span class="kpi-icon">✓</span></div><div class="kpi-value" id="kpiOnTime">20 <small>/ 20 張</small></div><div class="kpi-foot" id="kpiOnTimeFoot">依模擬交期計算</div></article>
-        <article class="kpi"><div class="kpi-top"><span>換線時間</span><span class="kpi-icon">↻</span></div><div class="kpi-value" id="kpiSetup">0 <small>分鐘</small></div><div class="kpi-foot" id="kpiSetupFoot"></div></article>
-        <article class="kpi"><div class="kpi-top"><span>最晚完工</span><span class="kpi-icon">◷</span></div><div class="kpi-value" id="kpiFinish">13:45</div><div class="kpi-foot" id="kpiFinishFoot"></div></article>
-      </section>
-
-      <section class="dashboard-grid" id="schedule">
-        <article class="panel">
+      <div class="two">
+        <section class="panel" id="drafts">
           <div class="panel-head">
-            <div><h3 class="panel-title">產線排程甘特圖</h3><div class="panel-sub" id="scheduleSub">啟發式建議方案 · 20 張工單</div></div>
-            <div class="segmented" role="tablist" aria-label="排程方案">
-              <button id="heuristicTab" class="active" type="button" role="tab" aria-selected="true">建議方案</button>
-              <button id="baselineTab" type="button" role="tab" aria-selected="false">交期基準</button>
+            <div><h3>變更摘要草稿</h3><p class="panel-sub" id="draftSub"></p></div>
+            <div class="segmented" id="readers" role="group" aria-label="摘要對象">
+              <button type="button" data-reader="業務" aria-pressed="true">給業務</button>
+              <button type="button" data-reader="現場" aria-pressed="false">給現場</button>
             </div>
           </div>
-          <div class="timeline-wrap"><div class="timeline-inner">
-            <div class="timeline-head"><div>產線 / 可生產規格</div><div class="axis" id="timeAxis"></div></div>
-            <div id="timelineRows"></div>
-          </div>
-            <div class="legend">
-              <span class="legend-item"><i class="legend-dot family-X"></i>規格 X</span>
-              <span class="legend-item"><i class="legend-dot family-Y"></i>規格 Y</span>
-              <span class="legend-item"><i class="legend-dot family-Z"></i>規格 Z</span>
-              <span class="legend-item"><i class="legend-dot legend-hatch"></i>計畫停機</span>
-              <span class="legend-item">● 急單</span>
-            </div>
-          </div>
-        </article>
+          <div class="draft" id="draft"></div>
+        </section>
 
-        <aside class="panel ai-panel" id="assistant">
-          <div class="ai-head">
-            <div class="ai-title-wrap"><span class="ai-logo">✦</span><span><span class="ai-title">排程問答助理</span><span class="ai-caption">根據方案與工單資料查詢</span></span></div>
-            <span class="static-pill">展示回答</span>
-          </div>
-          <div class="messages" id="messages" aria-live="polite">
-            <div class="message assistant">您好，我已載入 20 張模擬工單與 3 條產線。您可以試問方案差異、急單進度，或某條產線目前排了哪些工單。<small>固定示範回覆 · 未呼叫 Qwen</small></div>
-          </div>
+        <section class="panel ask-panel">
+          <div class="panel-head"><div><h3>查詢班表</h3><p class="panel-sub">由程式查目前選取的班表，不是 AI 回答。</p></div></div>
+          <div class="chat" id="chat" aria-live="polite"></div>
           <div class="suggestions">
-            <button type="button" data-prompt="比較建議方案和交期基準的差異">比較方案差異</button>
-            <button type="button" data-prompt="列出目前排程中的急單">列出急單</button>
-            <button type="button" data-prompt="L2 排了哪些工單？">查詢 L2</button>
+            <button type="button">比較方案</button><button type="button">哪些 A 級工單延遲？</button><button type="button">C12 接下來做什麼？</button>
           </div>
           <form class="ask" id="askForm">
-            <input id="question" aria-label="排程問題" placeholder="輸入排程問題，例如：O005 幾點完成？" autocomplete="off">
-            <button type="submit">送出</button>
+            <input class="field" id="question" aria-label="查詢內容" placeholder="輸入工單或機台，例如 WO26120099" autocomplete="off">
+            <button class="button primary" type="submit">查詢</button>
           </form>
-        </aside>
+        </section>
+      </div>
+
+      <section class="panel" id="messages">
+        <div class="panel-head"><div><h3>現場訊息解析</h3><p class="panel-sub">把 LINE、Email 和電話紀錄轉成事件。「可重排」只代表欄位齊全且和原文相符，仍要由人確認。</p></div></div>
+        <div class="table-wrap messages" id="messageTable"></div>
       </section>
 
-      <section class="panel compare-panel" aria-label="方案差異摘要">
-        <div class="compare-intro"><h3>方案比較</h3><p>同一批工單的兩種排法，指標由排程程式預先計算。</p></div>
-        <div class="compare-stat"><span>換線次數</span><strong id="compareSetupCount">0 次</strong><small id="compareSetupDelta">基準 3 次</small></div>
-        <div class="compare-stat"><span>換線總時間</span><strong id="compareSetupMinutes">0 分</strong><small>基準方案 125 分</small></div>
-        <div class="compare-stat"><span>急單加權延遲</span><strong id="compareTardiness">0 分</strong><small>兩方案皆無延遲</small></div>
-        <div class="compare-stat"><span>最晚完工</span><strong id="compareMakespan">13:45</strong><small id="compareFinishDelta">比基準早 38 分鐘</small></div>
-      </section>
-
-      <section class="panel orders-panel" id="orders">
+      <section class="panel" id="orders">
         <div class="panel-head">
-          <div><h3 class="panel-title">工單排程明細</h3><div class="panel-sub" id="orderCountLabel">顯示 20 張工單</div></div>
-          <div class="orders-tools">
-            <input class="search" id="orderSearch" placeholder="搜尋工單編號" aria-label="搜尋工單編號" autocomplete="off">
-            <select class="select" id="lineFilter" aria-label="依產線篩選"><option value="all">全部產線</option><option value="L1">產線 L1</option><option value="L2">產線 L2</option><option value="L3">產線 L3</option></select>
+          <div><h3>工單明細</h3><p class="panel-sub" id="orderCount"></p></div>
+          <div class="tools">
+            <input class="field" id="search" placeholder="工單或料號" aria-label="搜尋工單或料號" autocomplete="off">
+            <select class="field" id="show" aria-label="篩選狀態">
+              <option value="all">全部工單</option><option value="moved">這次有變動</option><option value="late">未準時</option><option value="A">A 級</option>
+            </select>
+            <select class="field" id="machine" aria-label="篩選機台"><option value="">全部機台</option></select>
           </div>
         </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th>工單</th><th>產線</th><th>規格</th><th>數量</th><th>開始 / 完成</th><th>交期</th><th>狀態</th></tr></thead>
-          <tbody id="orderRows"></tbody>
-        </table></div>
+        <div class="table-wrap orders" id="orderTable"></div>
       </section>
 
-      <footer>
-        靜態介面展示版：排程數字取自專案模擬案例的預先計算結果；問答使用固定展示回覆，未連接本機 Qwen、MES 或設備。資料不得用於實際生產決策，正式排程仍須由現場人員確認。
-      </footer>
+      <footer>所有工單、機台與訊息都是教學用模擬資料。排程與指標由排程程式計算；AI 只寫摘要開頭和取捨說明，內容經程式核對後才顯示。「採用」只記在這個瀏覽器，不會發送通知，也不會控制任何設備。</footer>
     </main>
   </div>
+
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <h3 id="confirmTitle"></h3><ul id="confirmFacts"></ul>
+    <p>確認後只會在這個瀏覽器記下你的選擇，不會發送摘要，也不會控制任何設備。</p>
+    <div><button class="button" type="button" id="confirmNo">先不採用</button><button class="button primary" type="button" id="confirmYes">確認採用</button></div>
+  </dialog>
+  <div class="tip" id="tip" hidden></div>
   <div class="toast" id="toast" role="status"></div>
+
   <script src="./demo-data.js"></script>
   <script>
     (() => {
       const DATA = window.M_FACTORY_DEMO;
-      const state = { view: 'heuristic', selectedOrder: null, toastTimer: null };
       const $ = (id) => document.getElementById(id);
-      const minuteLabel = (minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-      const viewData = () => DATA[state.view];
-      const orderInfo = (id) => DATA.orders.find((order) => order.order_id === id);
-      const scheduledOrders = () => viewData().orders;
-      const itemFor = (id) => scheduledOrders().find((item) => item.order_id === id);
-      const currentLineItems = (lineId) => scheduledOrders().filter((item) => item.line_id === lineId).sort((a, b) => a.start_minute - b.start_minute);
+      const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      const day0 = Date.parse(DATA.origin + 'T00:00:00Z');
+      const pad = (n) => String(n).padStart(2, '0');
+      const date = (m) => { const d = new Date(day0 + m * 60000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+      const clock = (m) => { const d = new Date(day0 + m * 60000); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+      const when = (m) => m === null ? '未排完' : `${date(m)} ${clock(m)}`;
+      const num = (n) => Number(n).toLocaleString('zh-TW');
 
-      function notify(message) {
-        const toast = $('toast');
-        toast.textContent = message;
-        toast.classList.add('show');
-        clearTimeout(state.toastTimer);
-        state.toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
+      // 把精簡的陣列還原成有名稱的物件
+      const plans = {};
+      for (const [id, raw] of Object.entries(DATA.plans)) {
+        const orders = raw.orders.map(([no, sku, level, customer, qty, planned, due, status, late, finish]) =>
+          ({ no, sku, level, customer, qty, planned, due, status, late, finish, batches: [] }));
+        const byNo = new Map(orders.map((o) => [o.no, o]));
+        const batches = raw.batches.map(([machine, no, qty, setup, start, end]) => ({ machine, no, qty, setup, start, end, key: [machine, no, qty, setup, start, end].join() }));
+        batches.sort((a, b) => a.start - b.start).forEach((b) => byNo.get(b.no).batches.push(b));
+        plans[id] = { id, kpi: raw.kpi, orders, byNo, batches, keys: new Set(batches.map((b) => b.key)) };
       }
 
-      function renderAxis() {
-        $('timeAxis').innerHTML = Array.from({ length: 10 }, (_, i) => `<span style="left:${(i / 9) * 100}%">${String(8 + i).padStart(2, '0')}:00</span>`).join('');
+      const STORE = 'm-factory-choices';
+      let choices = {};
+      try { choices = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* 瀏覽器不允許儲存時，只在這次開啟期間有效 */ }
+      const save = () => { try { localStorage.setItem(STORE, JSON.stringify(choices)); } catch { /* 同上 */ } };
+
+      const state = { step: DATA.steps[0], plan: DATA.steps[0].recommended, zoom: 'all', reader: '業務', picked: null };
+      const isStart = () => state.step.id === 'START';
+      const plan = () => plans[state.plan];
+      const choice = () => state.step.choices.find((c) => c.plan === state.plan) || null;
+      const planName = () => choice()?.label || '事件前';
+      const pressed = (group, attribute, value) => group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attribute] === value)));
+
+      let toastTimer;
+      function notify(text) {
+        $('toast').textContent = text; $('toast').classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
       }
 
-      function renderTimeline() {
-        const start = DATA.lines[0].shift_start_minute;
-        const end = DATA.lines[0].shift_end_minute;
-        $('timelineRows').innerHTML = DATA.lines.map((line) => {
-          const bars = currentLineItems(line.line_id).map((item) => {
-            const info = orderInfo(item.order_id);
-            const left = (item.start_minute - start) / (end - start) * 100;
-            const width = (item.finish_minute - item.start_minute) / (end - start) * 100;
-            const title = `${item.order_id} · 規格 ${item.family} · ${minuteLabel(item.start_minute)}–${minuteLabel(item.finish_minute)} · 交期 ${minuteLabel(item.due_minute)}${info.urgent ? ' · 急單' : ''}`;
-            return `<button type="button" class="bar family-${item.family}${info.urgent ? ' urgent' : ''}${state.selectedOrder === item.order_id ? ' selected' : ''}" data-order="${item.order_id}" title="${title}" style="left:${left}%;width:${width}%">${item.order_id}</button>`;
-          }).join('');
-          const downtime = line.downtime_intervals.map(([a, b]) => {
-            const left = (a - start) / (end - start) * 100;
-            const width = (b - a) / (end - start) * 100;
-            return `<span class="downtime" title="計畫停機 ${minuteLabel(a)}–${minuteLabel(b)}" style="left:${left}%;width:${width}%"></span>`;
-          }).join('');
-          return `<div class="lane-row"><div class="lane-label"><strong>${line.line_id}</strong><small>規格 ${line.eligible_families.join(' / ')}</small></div><div class="track" aria-label="${line.line_id} 排程">${downtime}${bars}</div></div>`;
+      // ---------- 事件與班表選擇 ----------
+
+      function renderSteps() {
+        $('steps').innerHTML = DATA.steps.map((s) => `<button type="button" class="step" data-step="${s.id}" aria-pressed="${s === state.step}">
+          <b>${s.id === 'START' ? '初始' : s.id}${choices[s.id] ? ' ✓' : ''}</b><span>${esc(s.kind || '兩週計畫')}</span><span>${s.time === null ? '230 張工單' : when(s.time)}</span></button>`.replace('230', plans[DATA.steps[0].recommended].orders.length)).join('');
+      }
+
+      function renderEvent() {
+        const s = state.step;
+        $('eventTitle').textContent = isStart() ? s.title : `${s.id}　${s.title}`;
+        $('eventNote').textContent = isStart() ? s.note : `${when(s.time)} 發生。${s.note}`;
+        const tabs = s.choices.map((c) => [c.plan, c.label]);
+        if (!isStart()) tabs.unshift([s.base, '事件前']);
+        $('planTabs').innerHTML = tabs.map(([id, name]) => `<button type="button" data-plan="${id}" aria-pressed="${id === state.plan}">${esc(name)}</button>`).join('');
+      }
+
+      const metricsOf = (c) => c ? c.metrics : baseMetrics();
+      function baseMetrics() {
+        const p = plans[state.step.base];
+        return { '準時工單': p.kpi['準時工單數'], '延遲總時數': p.kpi['延遲總時數'], 'A 級未準時': p.orders.filter((o) => o.level === 'A' && o.status !== '準時').length,
+          '改動既有工單': null, '換模次數': p.kpi['換模次數'], '未排產條數': p.kpi['未排產條數'] };
+      }
+      function delta(name, value) {
+        const [, unit, bigger] = DATA.metrics.find((m) => m[0] === name);
+        const from = isStart() ? '人工排程' : '事件前';
+        if (state.plan === state.step.base) return isStart() ? '作為比較基準' : '事件發生前的數字';
+        const gap = Math.round((value - baseMetrics()[name]) * 10) / 10;
+        if (!gap) return `和${from}相同`;
+        return `比${from}<span class="${(gap > 0) === bigger ? 'good' : 'bad'}">${gap > 0 ? '多' : '少'} ${num(Math.abs(gap))} ${unit}</span>`;
+      }
+      function renderKpis() {
+        const m = metricsOf(choice()); const p = plan();
+        const aTotal = p.orders.filter((o) => o.level === 'A').length;
+        const card = (name, value, unit, foot) => `<article class="kpi"><span>${name}</span><strong>${value} <small>${unit}</small></strong><p>${foot}</p></article>`;
+        $('kpis').innerHTML = card('準時工單', m['準時工單'], `/ ${p.orders.length} 張`, delta('準時工單', m['準時工單']))
+          + card('延遲總時數', num(m['延遲總時數']), '小時', delta('延遲總時數', m['延遲總時數']))
+          + card('A 級未準時', m['A 級未準時'], `/ ${aTotal} 張`, delta('A 級未準時', m['A 級未準時']))
+          + (m['改動既有工單'] === null ? card('換模次數', m['換模次數'], '次', delta('換模次數', m['換模次數']))
+            : card('改動既有工單', m['改動既有工單'], '張', `占既有工單 ${(m['改動既有工單'] / plans[state.step.base].orders.length * 100).toFixed(1)}%`));
+      }
+
+      // ---------- 方案比較與採用 ----------
+
+      function renderCompare() {
+        const s = state.step; const list = s.choices;
+        const columns = isStart() ? list.map((c) => [c.plan, c, c.metrics]) : [[s.base, null, baseMetrics()], ...list.map((c) => [c.plan, c, c.metrics])];
+        $('compareSub').textContent = isStart() ? '同一批工單的三種排法。' : list.length > 1 ? `事件發生後的 ${list.length} 種重排結果，由你決定採用哪一個。` : '這個事件目前只有一份重排結果。';
+        const cell = (id, html) => `<td class="${id === state.plan ? 'current' : ''}">${html}</td>`;
+        const head = columns.map(([id, c]) => `<th scope="col" class="${id === state.plan ? 'current' : ''}">${esc(c ? c.label : '事件前')}${c?.strategies ? `<small>${esc(c.strategies.join('、'))}</small>` : ''}</th>`).join('');
+        const compared = columns.filter(([, c]) => c);
+        const rows = DATA.metrics.map(([name, unit, bigger]) => {
+          const values = compared.map(([, , m]) => m[name]).filter((v) => v !== null);
+          if (!values.length) return '';
+          const best = (bigger ? Math.max : Math.min)(...values);
+          const distinct = values.length > 1 && new Set(values).size > 1;
+          return `<tr><th scope="row">${name}</th>${columns.map(([id, c, m]) => {
+            if (m[name] === null) return cell(id, '—');
+            const top = c && distinct && m[name] === best;
+            return cell(id, `<span class="${top ? 'best' : ''}">${num(m[name])} ${unit}</span>${top ? `<span class="best-mark">${bigger ? '最多' : '最少'}</span>` : ''}`);
+          }).join('')}</tr>`;
         }).join('');
-        $('timelineRows').querySelectorAll('.bar').forEach((bar) => bar.addEventListener('click', () => selectOrder(bar.dataset.order)));
-        $('scheduleSub').textContent = `${viewData().method} · ${scheduledOrders().length} 張工單`;
+        const target = list.some((c) => c.target) ? `<tr><th scope="row">事件工單</th>${columns.map(([id, c]) => cell(id, c?.target ? `<span class="pill ${c.target.endsWith('準時') ? 'ok' : 'late'}">${esc(c.target.split(' ').slice(1).join(' '))}</span>` : '—')).join('')}</tr>` : '';
+        const words = list.some((c) => c.tradeoff) ? `<tr class="words"><th scope="row">取捨說明</th>${columns.map(([id, c]) => cell(id, c?.tradeoff ? `${esc(c.tradeoff.text)}<br>${source(c.tradeoff.source)}` : '—')).join('')}</tr>` : '';
+        const chosen = choices[s.id];
+        const actions = `<tr><th scope="row">你的決定</th>${columns.map(([id, c]) => cell(id, !c ? '—' : chosen === id
+          ? '<span class="chosen">✓ 已採用</span><button type="button" class="linkish" data-undo>取消</button>'
+          : `<button type="button" class="button" data-adopt="${id}">採用這個方案</button>`)).join('')}</tr>`;
+        $('compareTable').innerHTML = `<table class="compare"><thead><tr><th><span class="sr">指標</span></th>${head}</tr></thead><tbody>${target}${rows}${words}${actions}</tbody></table>`;
+        $('compareNote').textContent = isStart() ? '之後的 E01～E10 都從「搜尋排程」開始重排。'
+          : '事件發生後，事件前的班表多半已經不能照做，所以數字變差不代表重排做得不好。' + (list.length > 1 ? '後面的事件接續「預設重排」，不會因為你在這裡採用其他方案而改變。' : '');
+      }
+      const source = (name) => name === '模型' ? '<span class="pill ai">Qwen 撰寫，已核對</span>' : '<span class="pill">固定範本</span>';
+
+      function askAdopt(id) {
+        const c = state.step.choices.find((x) => x.plan === id); const m = c.metrics;
+        $('confirmTitle').textContent = `採用「${c.label}」？`;
+        const facts = [c.target, `準時工單 ${m['準時工單']} 張，延遲總時數 ${num(m['延遲總時數'])} 小時`, `A 級未準時 ${m['A 級未準時']} 張`,
+          m['改動既有工單'] === null ? null : `改動既有工單 ${m['改動既有工單']} 張`, m['未排產條數'] ? `有 ${num(m['未排產條數'])} 條排不進去` : null].filter(Boolean);
+        $('confirmFacts').innerHTML = facts.map((f) => `<li>${esc(f)}</li>`).join('');
+        $('confirmYes').onclick = () => { choices[state.step.id] = id; save(); $('confirm').close(); state.plan = id; renderAll(); notify(`已記下：${state.step.id === 'START' ? '初始排程' : state.step.id} 採用「${c.label}」`); };
+        $('confirm').showModal();
       }
 
-      function renderMetrics() {
-        const current = viewData();
-        const baseline = DATA.baseline;
-        const metrics = current.metrics;
-        const onTime = current.orders.filter((item) => item.tardiness_minutes === 0).length;
-        const setupDiff = baseline.metrics.setup_minutes - metrics.setup_minutes;
-        const finishDiff = baseline.metrics.makespan_minute - metrics.makespan_minute;
-        $('kpiOrders').textContent = String(current.orders.length);
-        $('kpiOnTime').innerHTML = `${onTime} <small>/ ${current.orders.length} 張</small>`;
-        $('kpiOnTimeFoot').textContent = metrics.total_tardiness_minutes === 0 ? '全部工單依模擬交期準時' : `總延遲 ${metrics.total_tardiness_minutes} 分鐘`;
-        $('kpiSetup').innerHTML = `${metrics.setup_minutes} <small>分鐘</small>`;
-        $('kpiSetupFoot').innerHTML = state.view === 'heuristic' ? `<span class="positive">比基準少 ${setupDiff} 分鐘</span> · ${metrics.setup_count} 次換線` : `建議方案可減少 ${setupDiff} 分鐘`;
-        $('kpiFinish').textContent = minuteLabel(metrics.makespan_minute);
-        $('kpiFinishFoot').innerHTML = state.view === 'heuristic' ? `<span class="positive">比基準提前 ${finishDiff} 分鐘</span>` : `建議方案提前 ${finishDiff} 分鐘`;
-        $('compareSetupCount').textContent = `${DATA.heuristic.metrics.setup_count} 次`;
-        $('compareSetupDelta').textContent = `基準 ${baseline.metrics.setup_count} 次`;
-        $('compareSetupMinutes').textContent = `${DATA.heuristic.metrics.setup_minutes} 分`;
-        $('compareTardiness').textContent = `${DATA.heuristic.metrics.weighted_tardiness_minutes} 分`;
-        $('compareMakespan').textContent = minuteLabel(DATA.heuristic.metrics.makespan_minute);
-        $('compareFinishDelta').textContent = `比基準早 ${baseline.metrics.makespan_minute - DATA.heuristic.metrics.makespan_minute} 分鐘`;
+      // ---------- 甘特圖 ----------
+
+      function range() {
+        if (state.zoom === 'all') return [420, 420 + DATA.days * 1440];
+        const from = Math.max(420, Math.min((state.step.time ?? 420) - 720, 420 + (DATA.days - 3) * 1440));
+        return [from, from + 3 * 1440];
+      }
+      const movedBatch = (b) => !isStart() && choice() && !plans[state.step.base].keys.has(b.key);
+
+      function renderGantt() {
+        const [from, to] = range(); const p = plan(); const box = $('gantt');
+        const x = (m) => (Math.min(Math.max(m, from), to) - from) / (to - from) * 100;
+        const pixels = Math.max(box.clientWidth - 42, 700) / (to - from);
+        const ticks = state.zoom === 'all' ? [from] : []; const every = state.zoom === 'all' ? 1440 : 360;
+        for (let m = Math.ceil(from / every) * every; m < to; m += every) ticks.push(m);
+        const left = (m) => `left:calc(42px + (100% - 42px) * ${x(m) / 100})`;
+        const index = DATA.steps.indexOf(state.step);
+        const stops = DATA.stops.filter((s) => DATA.steps.findIndex((t) => t.id === s[4]) <= index);
+        const lanes = DATA.machines.map((machine) => {
+          const hatch = stops.filter((s) => s[0] === machine && s[2] > from && s[1] < to)
+            .map((s) => `<div class="stop" data-tip="${esc(`${machine} ${s[3]}\n${when(s[1])} 到 ${when(s[2])}`)}" style="left:${x(s[1])}%;width:${x(s[2]) - x(s[1])}%"></div>`).join('');
+          const bars = p.batches.filter((b) => b.machine === machine && b.end > from && (b.setup ?? b.start) < to).map((b) => {
+            const o = p.byNo.get(b.no); const picked = state.picked === b.no ? ' picked' : '';
+            const width = (Math.min(b.end, to) - Math.max(b.start, from)) * pixels;
+            const label = width > 84 ? b.no : width > 34 ? b.no.slice(-4) : '';
+            const setup = b.setup === null || b.setup >= to ? '' : `<div class="setup${picked}" data-no="${b.no}" data-key="${b.key}" style="left:${x(b.setup)}%;width:${x(b.start) - x(b.setup)}%"></div>`;
+            return b.start >= to ? setup : `${setup}<div class="bar${o.status !== '準時' ? ' late' : ''}${movedBatch(b) ? ' moved' : ''}${b.no === state.step.target ? ' target' : ''}${picked}" data-no="${b.no}" data-key="${b.key}" style="left:${x(b.start)}%;width:${x(b.end) - x(b.start)}%">${label}</div>`;
+          }).join('');
+          return `<div class="lane"><span>${machine}</span><div class="track">${hatch}${bars}</div></div>`;
+        }).join('');
+        const now = state.step.time;
+        box.classList.toggle('picking', Boolean(state.picked));
+        box.innerHTML = `<div class="axis"><span></span><div>${ticks.map((m, i) => `<span style="left:${x(m)}%">${state.zoom === 'all' ? date(m) : i === 0 || m % 1440 === 0 ? `${date(m)} ${clock(m)}` : clock(m)}</span>`).join('')}</div></div>
+          ${ticks.map((m) => `<i class="grid-line" style="${left(m)}"></i>`).join('')}${lanes}
+          ${now === null ? '' : `<i class="now-line${x(now) > 80 ? ' flip' : ''}" style="${left(now)}"><span>事件發生 ${clock(now)}</span></i>`}`;
+        $('ganttSub').textContent = `目前顯示「${planName()}」，${DATA.machines.length} 台硫化機、${p.batches.length} 批。` + (state.picked ? `已標出 ${state.picked}，再點一次取消。` : '點長條可以標出同一張工單。');
       }
 
-      function renderOrders() {
-        const term = $('orderSearch').value.trim().toUpperCase();
-        const line = $('lineFilter').value;
-        const rows = scheduledOrders().filter((item) => {
-          return (line === 'all' || item.line_id === line) && (!term || item.order_id.includes(term));
-        }).sort((a, b) => a.line_id.localeCompare(b.line_id) || a.start_minute - b.start_minute);
-        $('orderCountLabel').textContent = `顯示 ${rows.length} / ${scheduledOrders().length} 張工單`;
-        if (!rows.length) {
-          $('orderRows').innerHTML = '<tr><td class="empty" colspan="7">找不到符合條件的工單</td></tr>';
+      function showTip(event) {
+        const el = event.target.closest('[data-key],[data-tip]'); const tip = $('tip');
+        if (!el) { tip.hidden = true; return; }
+        let title; let body;
+        if (el.dataset.tip) [title, ...body] = el.dataset.tip.split('\n');
+        else {
+          const b = plan().batches.find((v) => v.key === el.dataset.key); const o = plan().byNo.get(b.no);
+          title = `${b.no}（${o.level} 級）`;
+          body = [`${o.sku}，${o.customer}`, `${b.machine} 生產 ${b.qty} 條`, b.setup === null ? null : `${when(b.setup)} 開始換線`, `${when(b.start)} 到 ${when(b.end)}`,
+            `交期 ${when(o.due)}，${statusText(o)}`, movedBatch(b) ? '這一批和事件前不同' : null].filter(Boolean);
+        }
+        const strong = document.createElement('b'); strong.textContent = title;
+        tip.replaceChildren(strong, [].concat(body).join('\n')); tip.hidden = false;
+        const box = tip.getBoundingClientRect();
+        tip.style.left = `${Math.max(8, Math.min(event.clientX + 14, innerWidth - box.width - 8))}px`;
+        tip.style.top = `${event.clientY + box.height + 24 > innerHeight ? event.clientY - box.height - 12 : event.clientY + 16}px`;
+      }
+      const statusText = (o) => o.status === '準時' ? '準時' : o.status === '未排完' ? `還有 ${o.qty - o.planned} 條排不進去` : `晚 ${num(o.late)} 小時`;
+
+      function pick(no) { state.picked = state.picked === no ? null : no; renderGantt(); renderOrders(); }
+
+      // ---------- 變更摘要 ----------
+
+      function renderDraft() {
+        const summary = choice()?.summary;
+        $('draftSub').textContent = summary ? `「${planName()}」和事件前相比` : '';
+        if (!summary) {
+          $('draft').innerHTML = `<p>${isStart() ? '初始排程沒有重排，所以沒有變更摘要。請選擇 E01～E10。' : '事件前的班表沒有變更。請選擇重排後的班表。'}</p>`;
           return;
         }
-        $('orderRows').innerHTML = rows.map((item) => {
-          const info = orderInfo(item.order_id);
-          const selected = state.selectedOrder === item.order_id ? ' selected' : '';
-          const status = item.tardiness_minutes > 0 ? `<span style="color:#bd5a4f;font-weight:700">延遲 ${item.tardiness_minutes} 分</span>` : '<span class="status-ok">準時</span>';
-          return `<tr data-order="${item.order_id}" class="${selected}"><td>${item.order_id}</td><td>${item.line_id}</td><td><span class="family-tag family-${item.family}">${item.family}</span></td><td>${info.quantity.toLocaleString()} 條</td><td>${minuteLabel(item.start_minute)} – ${minuteLabel(item.finish_minute)}</td><td>${minuteLabel(item.due_minute)}</td><td>${info.urgent ? '<span class="urgent-tag">急單</span>' : '<span class="normal-tag">一般</span>'}　${status}</td></tr>`;
-        }).join('');
-        $('orderRows').querySelectorAll('tr[data-order]').forEach((row) => row.addEventListener('click', () => selectOrder(row.dataset.order)));
+        const part = summary[state.reader];
+        $('draft').innerHTML = `<p class="lead">${esc(part['開頭'])}</p>
+          ${part['明細'].length ? `<ul>${part['明細'].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          ${part['其餘'] ? `<p>${esc(part['其餘'])}</p>` : ''}<p class="todo">${esc(part['提醒'])}</p>
+          <div class="draft-foot"><button type="button" class="button" id="copyDraft">複製草稿</button>開頭：${source(part['來源'])}<span>${esc(summary['備註'])}</span></div>
+          ${part['未採用原因'].length ? `<details><summary>為什麼沒有採用 Qwen 的文字</summary>${part['未採用原因'].map(esc).join('<br>')}</details>` : ''}`;
+        $('copyDraft').onclick = async () => {
+          const text = [`【${summary['事件']}】`, part['開頭'], ...part['明細'].map((x) => `- ${x}`), part['其餘'], part['提醒']].filter(Boolean).join('\n');
+          try { await navigator.clipboard.writeText(text); notify('已複製，發送前請再確認內容'); } catch { notify('瀏覽器不允許複製，請手動選取文字'); }
+        };
       }
 
-      function selectOrder(orderId) {
-        state.selectedOrder = state.selectedOrder === orderId ? null : orderId;
-        renderTimeline();
-        renderOrders();
-        if (state.selectedOrder) {
-          const item = itemFor(orderId);
-          notify(`${orderId}：${item.line_id}，${minuteLabel(item.start_minute)} 完工 ${minuteLabel(item.finish_minute)}`);
+      // ---------- 查詢 ----------
+
+      function answer(question) {
+        const q = question.toUpperCase(); const p = plan();
+        const no = q.match(/WO\d{4}R?\d+/)?.[0]; const machine = q.match(/C\d{1,2}(?!\d)/)?.[0];
+        if (no) {
+          const o = p.byNo.get(no);
+          if (!o) return `這份班表沒有 ${no}。`;
+          const shown = o.batches.slice(0, 5).map((b) => `${b.machine}　${when(b.start)} 到 ${when(b.end)}　${b.qty} 條`);
+          return [`${no}：${o.sku}，${o.customer}，${o.level} 級，${o.qty} 條。`, `交期 ${when(o.due)}，${o.finish === null ? '' : `預計 ${when(o.finish)} 完工，`}${statusText(o)}。`,
+            ...shown, o.batches.length > 5 ? `另有 ${o.batches.length - 5} 批，請看甘特圖。` : null].filter(Boolean).join('\n');
         }
+        if (machine) {
+          const name = `C${pad(machine.slice(1))}`; const from = state.step.time ?? 0;
+          if (!DATA.machines.includes(name)) return `沒有 ${name} 這台硫化機。`;
+          const next = p.batches.filter((b) => b.machine === name && b.end > from);
+          return next.length ? [`${name} ${state.step.time === null ? '' : '在事件發生後'}還有 ${next.length} 批，最近的是：`, ...next.slice(0, 5).map((b) => `${when(b.start)} 到 ${when(b.end)}　${b.no}　${b.qty} 條`)].join('\n') : `${name} 之後沒有排工單。`;
+        }
+        if (/延遲|逾期|準時|晚/.test(q)) {
+          const onlyA = /A ?級/.test(q);
+          const late = p.orders.filter((o) => o.status !== '準時' && (!onlyA || o.level === 'A')).sort((a, b) => (b.late ?? Infinity) - (a.late ?? Infinity));
+          const what = `${onlyA ? ' A 級' : ''}工單`;
+          return late.length ? [`有 ${late.length} 張${what}未準時${late.length > 8 ? '，最嚴重的 8 張是' : ''}：`, ...late.slice(0, 8).map((o) => `${o.no}（${o.customer}，${o.level} 級）${statusText(o)}`)].join('\n') : `所有${what}都準時。`;
+        }
+        if (/比較|方案|差異/.test(q)) return state.step.choices.map((c) => `${c.label}：${c.target ? `${c.target}，` : ''}準時 ${c.metrics['準時工單']} 張，延遲 ${num(c.metrics['延遲總時數'])} 小時${c.metrics['改動既有工單'] === null ? '' : `，改動 ${c.metrics['改動既有工單']} 張`}`).join('\n');
+        if (/急單|事件/.test(q)) return state.step.target ? answer(state.step.target) : `${state.step.title}。`;
+        return '目前可以查工單（WO26120099）、機台（C12）、未準時的工單，或比較方案。';
+      }
+      function say(text, role = '') {
+        const el = document.createElement('div'); el.className = `bubble ${role}`; el.textContent = text;
+        $('chat').append(el); $('chat').scrollTop = $('chat').scrollHeight;
+      }
+      function ask(question) { say(question, 'user'); say(`${state.step.id === 'START' ? '初始排程' : state.step.id}「${planName()}」\n${answer(question)}`); }
+
+      // ---------- 現場訊息 ----------
+
+      function renderMessages() {
+        if (!DATA.messages.length) { $('messageTable').innerHTML = '<p class="empty">沒有解析結果。</p>'; return; }
+        const look = { '可重排': 'ok', '需人工確認': 'ask-person' };
+        $('messageTable').innerHTML = `<table><thead><tr><th>時間與來源</th><th>原文</th><th>判斷</th><th>抄出的欄位</th></tr></thead><tbody>${DATA.messages.map((m) => `<tr>
+          <td>${when(m.time)}<br><small>${esc(m.id)}，${esc(m.sender)}<br>${esc(m.channel)}</small></td><td class="raw">${esc(m.text)}</td>
+          <td><span class="pill ${look[m.status] || ''}">${esc(m.status)}</span><br><small>${esc(m.reason)}${m.problems.length ? `<br>待確認：${m.problems.map(esc).join('；')}` : ''}</small></td>
+          <td>${m.kind ? `<b>${esc(m.kind)}</b><br>${m.fields.map(([k, v]) => `${esc(k)}：${esc(v)}`).join('<br>')}` : '—'}
+          ${m.step ? `<br><button type="button" class="linkish" data-step="${m.step}">看 ${m.step} 的重排結果</button>` : ''}</td></tr>`).join('')}</tbody></table>`;
       }
 
-      function changeView(view) {
-        state.view = view;
-        $('heuristicTab').classList.toggle('active', view === 'heuristic');
-        $('baselineTab').classList.toggle('active', view === 'baseline');
-        $('heuristicTab').setAttribute('aria-selected', String(view === 'heuristic'));
-        $('baselineTab').setAttribute('aria-selected', String(view === 'baseline'));
-        renderMetrics();
-        renderTimeline();
-        renderOrders();
+      // ---------- 工單明細 ----------
+
+      function visibleOrders() {
+        const term = $('search').value.trim().toUpperCase(); const show = $('show').value; const machine = $('machine').value; const changes = choice()?.changes || {};
+        return plan().orders.filter((o) => (!term || o.no.includes(term) || o.sku.includes(term)) && (!machine || o.batches.some((b) => b.machine === machine))
+          && (show === 'all' || (show === 'moved' && changes[o.no]?.[1]) || (show === 'late' && o.status !== '準時') || (show === 'A' && o.level === 'A')));
+      }
+      const machinesOf = (o) => [...new Set(o.batches.map((b) => b.machine))].sort();
+      function renderOrders() {
+        const rows = visibleOrders(); const changes = choice()?.changes || {};
+        $('orderCount').textContent = `「${planName()}」共 ${plan().orders.length} 張，目前列出 ${rows.length} 張。點工單編號可以在甘特圖標出來。`;
+        $('orderTable').innerHTML = rows.length ? `<table><thead><tr><th>工單</th><th>料號</th><th>等級</th><th>客戶</th><th>數量</th><th>機台</th><th>預計完工</th><th>交期</th><th>狀態</th><th>這次變動</th></tr></thead><tbody>${rows.map((o) => `
+          <tr class="${o.no === state.picked ? 'picked' : ''}"><td><button type="button" class="linkish" data-pick="${o.no}">${o.no}</button></td><td>${esc(o.sku)}</td><td>${esc(o.level)}</td><td>${esc(o.customer)}</td><td>${num(o.qty)}</td>
+          <td>${machinesOf(o).join('、')}</td><td>${when(o.finish)}</td><td>${when(o.due)}</td><td><span class="pill ${o.status === '準時' ? 'ok' : 'late'}">${esc(statusText(o))}</span></td><td>${esc(changes[o.no]?.[0] || '—')}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">沒有符合條件的工單，請放寬篩選。</p>';
       }
 
-      function answerFor(question) {
-        const q = question.toLowerCase();
-        const compare = /比較|差異|為什麼.*(好|建議)|換線/.test(q);
-        const orderMatch = question.toUpperCase().match(/O\d{3}/);
-        if (compare) {
-          const base = DATA.baseline.metrics;
-          const idea = DATA.heuristic.metrics;
-          const saved = base.setup_minutes - idea.setup_minutes;
-          const earlier = base.makespan_minute - idea.makespan_minute;
-          return `啟發式方案將換線由 ${base.setup_count} 次、${base.setup_minutes} 分鐘降到 ${idea.setup_count} 次、${idea.setup_minutes} 分鐘；最晚完工由 ${minuteLabel(base.makespan_minute)} 提前到 ${minuteLabel(idea.makespan_minute)}，提早 ${earlier} 分鐘。兩個方案在這組模擬資料中的總延遲都是 ${idea.total_tardiness_minutes} 分鐘。這是排程結果比較，不代表已證明全域最佳。`;
-        }
-        if (/急單/.test(q)) {
-          const urgent = scheduledOrders().filter((item) => orderInfo(item.order_id).urgent).sort((a, b) => a.start_minute - b.start_minute);
-          return urgent.length ? `目前方案有 ${urgent.length} 張急單：\n${urgent.map((item) => `${item.order_id}｜${item.line_id}｜${minuteLabel(item.start_minute)}–${minuteLabel(item.finish_minute)}｜交期 ${minuteLabel(item.due_minute)}`).join('\n')}` : '目前方案沒有急單資料。';
-        }
-        if (/延遲|逾期/.test(q)) {
-          const late = scheduledOrders().filter((item) => item.tardiness_minutes > 0);
-          return late.length ? `目前有 ${late.length} 張延遲工單：\n${late.map((item) => `${item.order_id}：延遲 ${item.tardiness_minutes} 分鐘`).join('\n')}` : `目前顯示的${viewData().method}中，20 張工單都在模擬交期前完成，總延遲為 0 分鐘。`;
-        }
-        if (orderMatch) {
-          const item = itemFor(orderMatch[0]);
-          if (!item) return `找不到工單 ${orderMatch[0]}。請確認工單編號是否存在。`;
-          const info = orderInfo(item.order_id);
-          return `${item.order_id} 排在 ${item.line_id}，規格 ${item.family}，數量 ${info.quantity} 條。預計 ${minuteLabel(item.start_minute)} 開始、${minuteLabel(item.finish_minute)} 完成，交期為 ${minuteLabel(item.due_minute)}；目前${item.tardiness_minutes ? `延遲 ${item.tardiness_minutes} 分鐘` : '準時'}。`;
-        }
-        const lineMatch = question.toUpperCase().match(/L[123]/);
-        if (lineMatch) {
-          const items = currentLineItems(lineMatch[0]);
-          return `${lineMatch[0]} 排程 ${items.length} 張工單：\n${items.map((item) => `${item.order_id}（${item.family}）${minuteLabel(item.start_minute)}–${minuteLabel(item.finish_minute)}`).join('\n')}`;
-        }
-        return '這是靜態展示版，建議試問：「比較方案差異」、「列出急單」、「L2 排了哪些工單？」或「O005 幾點完成？」。實際回答由預設展示規則組成，沒有呼叫 Qwen。';
-      }
-
-      function addMessage(text, role, note = '') {
-        const message = document.createElement('div');
-        message.className = `message ${role}`;
-        message.textContent = text;
-        if (note) {
-          const small = document.createElement('small');
-          small.textContent = note;
-          message.appendChild(small);
-        }
-        $('messages').appendChild(message);
-        $('messages').scrollTop = $('messages').scrollHeight;
-      }
-
-      $('heuristicTab').addEventListener('click', () => changeView('heuristic'));
-      $('baselineTab').addEventListener('click', () => changeView('baseline'));
-      $('lineFilter').addEventListener('change', renderOrders);
-      $('orderSearch').addEventListener('input', renderOrders);
-      $('askForm').addEventListener('submit', (event) => {
-        event.preventDefault();
-        const question = $('question').value.trim();
-        if (!question) return;
-        addMessage(question, 'user');
-        addMessage(answerFor(question), 'assistant', '固定展示回覆 · 數字來自模擬排程資料');
-        $('question').value = '';
-      });
-      document.querySelectorAll('[data-prompt]').forEach((button) => button.addEventListener('click', () => {
-        $('question').value = button.dataset.prompt;
-        $('askForm').requestSubmit();
-      }));
-      $('exportCsv').addEventListener('click', () => {
-        const rows = [['工單', '產線', '規格', '數量', '開始時間', '完成時間', '交期', '延遲分鐘', '急單']];
-        scheduledOrders().slice().sort((a, b) => a.line_id.localeCompare(b.line_id) || a.start_minute - b.start_minute).forEach((item) => {
-          const info = orderInfo(item.order_id);
-          rows.push([item.order_id, item.line_id, item.family, info.quantity, minuteLabel(item.start_minute), minuteLabel(item.finish_minute), minuteLabel(item.due_minute), item.tardiness_minutes, info.urgent ? '是' : '否']);
+      function exportCsv() {
+        const rows = [['機台', '工單編號', '料號', '優先等級', '客戶類型', '數量', '換線開始', '生產開始', '生產結束', '需求完工時間', '狀態', '延遲小時']];
+        const full = (m) => m === null ? '' : new Date(day0 + m * 60000).toISOString().slice(0, 16).replace('T', ' ');
+        [...plan().batches].sort((a, b) => a.machine.localeCompare(b.machine) || a.start - b.start).forEach((b) => {
+          const o = plan().byNo.get(b.no);
+          rows.push([b.machine, b.no, o.sku, o.level, o.customer, b.qty, full(b.setup), full(b.start), full(b.end), full(o.due), o.status, o.late ?? '']);
         });
-        const csv = '\ufeff' + rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
-        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `M工廠_${state.view === 'heuristic' ? '建議方案' : '交期基準'}_排程.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
-      });
+        const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+        const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        link.download = `模擬班表_${state.step.id === 'START' ? '初始' : state.step.id}_${planName()}.csv`; link.click(); URL.revokeObjectURL(link.href);
+      }
 
-      renderAxis();
-      renderMetrics();
-      renderTimeline();
-      renderOrders();
+      // ---------- 事件繫結 ----------
+
+      function renderAll() { renderSteps(); renderEvent(); renderKpis(); renderCompare(); renderGantt(); renderDraft(); renderOrders(); }
+      function goTo(id) {
+        state.step = DATA.steps.find((s) => s.id === id);
+        state.plan = choices[id] && state.step.choices.some((c) => c.plan === choices[id]) ? choices[id] : state.step.recommended;
+        state.picked = null; renderAll();
+      }
+      const on = (id, selector, run) => $(id).addEventListener('click', (e) => { const el = e.target.closest(selector); if (el) run(el); });
+      on('steps', '[data-step]', (el) => { goTo(el.dataset.step); $('steps').querySelector('[aria-pressed=true]').focus(); });
+      on('planTabs', '[data-plan]', (el) => { state.plan = el.dataset.plan; renderAll(); $('planTabs').querySelector('[aria-pressed=true]').focus(); });
+      on('compareTable', '[data-adopt]', (el) => askAdopt(el.dataset.adopt));
+      on('compareTable', '[data-undo]', () => { delete choices[state.step.id]; save(); renderAll(); notify('已取消採用'); });
+      on('zoom', '[data-zoom]', (el) => { state.zoom = el.dataset.zoom; pressed($('zoom'), 'zoom', state.zoom); renderGantt(); });
+      on('readers', '[data-reader]', (el) => { state.reader = el.dataset.reader; pressed($('readers'), 'reader', state.reader); renderDraft(); });
+      on('gantt', '[data-no]', (el) => { $('tip').hidden = true; pick(el.dataset.no); });
+      on('messageTable', '[data-step]', (el) => { goTo(el.dataset.step); $('top').scrollIntoView(); });
+      on('orderTable', '[data-pick]', (el) => { const no = el.dataset.pick; pick(no); $('orderTable').querySelector(`[data-pick="${no}"]`)?.focus({ preventScroll: true }); if (state.picked) $('schedule').scrollIntoView(); });
+      document.querySelector('.suggestions').addEventListener('click', (e) => { if (e.target.matches('button')) ask(e.target.textContent); });
+      $('askForm').addEventListener('submit', (e) => { e.preventDefault(); const q = $('question').value.trim(); if (q) { ask(q); $('question').value = ''; } });
+      $('gantt').addEventListener('pointermove', showTip); $('gantt').addEventListener('pointerleave', () => { $('tip').hidden = true; });
+      $('confirmNo').onclick = () => $('confirm').close();
+      $('exportCsv').onclick = exportCsv;
+      ['search', 'show', 'machine'].forEach((id) => $(id).addEventListener('input', renderOrders));
+      let resizeTimer; addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderGantt, 120); });
+
+      $('machine').insertAdjacentHTML('beforeend', DATA.machines.map((m) => `<option>${m}</option>`).join(''));
+      say('可以查工單、機台、未準時的工單，或比較方案。');
+      renderMessages(); renderAll();
     })();
   </script>
 </body>
