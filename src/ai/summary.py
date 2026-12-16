@@ -187,24 +187,38 @@ def says(pattern, text) -> bool:
     return any(not NEGATIVE.search(text[:m.start()]) for m in pattern.finditer(text))
 
 
-def check_text(text, facts, orders, data="") -> list:
-    """回傳模型文字的問題；空清單表示可以採用。orders、data 是給模型看的工單與資料。"""
+def plain_numbers(text) -> str:
+    """「三張」「1,480 條」都換成 3 張、1480 條，才能和計算結果比對。"""
+    return re.sub("[零一二兩三四五六七八九十百]+(?= ?[張條台個種小天日點分週批次成倍])",
+                  lambda m: arabic(m[0]), re.sub(r"(?<=\d),(?=\d{3})", "", text))
+
+
+def check_text(text, facts, orders, data="", must_warn=False) -> list:
+    """回傳模型文字的問題；空清單表示可以採用。orders、data 是給模型看的工單與資料。
+
+    must_warn：有工單延遲時一定要提到（給業務的摘要）。
+    """
     if not text.strip():
         return ["沒有內容"]
-    text = re.sub("[零一二兩三四五六七八九十百]+(?= ?[張條台小天日點分週批次成倍])",
-                  lambda m: arabic(m[0]), re.sub(r"(?<=\d),(?=\d{3})", "", text))
+    text = plain_numbers(text)
     known = {o["工單編號"]: o for o in orders}
     count = facts["張數"]
     general = {*TOKEN.findall(facts["事件"]), *map(str, count.values()), str(len(orders)), "24",
+               str(sum(o["狀態"] != "準時" for o in orders)),
                *re.findall(r"(\d+) 張", data)}
     presses = set(re.findall(r"C\d+", data))
     problems = [f"用了班表無法證明的說法：{m}" for m in OVERCLAIM.findall(text)]
+    if must_warn and any(o["狀態"] != "準時" for o in orders) and not (says(IS_LATE, text) or "無法" in text):
+        problems.append("沒提到有工單延遲")
     if any(o["狀態"] != "準時" and o["客戶類型"] != STOCK for o in orders) and re.search("(?:不需要?|無需|無須|不必|不用)[^，。]{0,3}(?:聯絡|通知)", text):
         problems.append("有工單延遲，卻說不需聯絡客戶")
+    problems += [f"總數已包含點名的工單，不能說另有：{m}"
+                 for m in re.findall(r"(?:另有|其餘|其他|還有) ?\d+ ?張(?:工單)?(?:轉為延遲|延遲更久)", text)]
     for number, detail in re.findall(r"(WO[A-Z0-9]+) ?（([^）]*)）", text):
         if number in known:
             problems += [f"{t} 不是 {number} 的資料" for t in TOKEN.findall(detail)
                          if t not in order_tokens(known[number])]
+            problems += [f"{number} 不是{t}" for t in customers(detail) if t != known[number]["客戶類型"]]
     # 括號裡的逗號不斷句
     text = re.sub("（[^）]*）", lambda m: m[0].replace("，", "、"), text)
     subject = []
@@ -220,10 +234,16 @@ def check_text(text, facts, orders, data="") -> list:
         for kind, words in ((TURNED_LATE, "轉為延遲"), (LATER, "更久"), (RECOVERED, "恢復準時")):
             problems += [f"{kind}的是 {count[kind]} 張，不是 {n} 張"
                          for n in re.findall(rf"(\d+) ?張[^\d，。、]*{words}", clause) if int(n) != count[kind]]
+        named = [known[n] for n in numbers if n in known]
+        for kind in customers(re.sub("（[^）]*）", "", clause)):
+            # 有點名就每一張都要符合；沒點名時，至少要有一張是這種客戶
+            if not (all if named else any)(o["客戶類型"] == kind for o in named or orders):
+                problems.append(f"客戶類型不符：{clause}")
         if not subject:
             continue
         # 「既有工單有 11 張轉為延遲」說的是整體，不是前一句的工單
-        overall_claim = not numbers and re.search(r"\d ?張|既有工單|其他工單", clause)
+        overall_claim = re.search(r"既有工單中?有? ?\d+ ?張", clause) or (
+            not numbers and re.search(r"\d ?張|既有工單|其他工單", clause))
         if not overall_claim and says(IS_LATE, clause) and all(o["狀態"] == "準時" for o in subject):
             problems.append(f"準時的工單被說成延遲：{clause}")
         if not overall_claim and says(IS_ON_TIME, clause) and all(o["狀態"] != "準時" for o in subject):
@@ -244,6 +264,10 @@ def check_text(text, facts, orders, data="") -> list:
                 if not any(o[field] and short(o[field]).startswith(moment) for o in subject):
                     problems.append(f"{moment} 不是{field}：{clause}")
     return list(dict.fromkeys(problems))
+
+
+def customers(text) -> list:
+    return re.findall("OE車廠|外銷|替換市場|備庫", text.replace("OE 車廠", "OE車廠"))
 
 
 def order_tokens(o) -> set:
@@ -274,7 +298,7 @@ def opening(reader, facts, orders, lines, rest, fallback, reminder, client) -> d
     try:
         reply = client.chat_json(SYSTEM.format(reader=READERS[reader]), data, SCHEMA)
         text = str(reply.get("summary") or "").strip()
-        problems = check_text(text, facts, orders, data)
+        problems = check_text(text, facts, orders, data, must_warn=reader == "業務")
     except ModelError as error:
         problems = [f"模型無法使用：{error}"]
     if problems:

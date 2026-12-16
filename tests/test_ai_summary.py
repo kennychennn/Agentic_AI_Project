@@ -171,6 +171,7 @@ class CheckTextTests(unittest.TestCase):
                         "將比交期 12/18 15:00 晚 207.8 小時。"),
                 ("E06", "WO26120007 交期已調整至 12/21 15:00，該工單預計於 12/20 14:00 完工且無既有工單延遲。"),
                 ("E06", "WO26120007 工單無既有工單延遲影響，可準時滿足 12/21 15:00 交期。"),
+                ("E03", "新增急單 WO2612R002（外銷，480 條）導致既有工單有 11 張轉為延遲、2 張延遲更久及 3 張恢復準時。"),
                 ("E07", "WO26120172 已減量為 160 條，因無既有工單影響，預計於 12/22 05:35 完工並可準時交付。"),
                 ("E08", "導致 WO26120196（替換市場，B 級，100 條）與 WO26120147（替換市場，B 級，110 條）無法趕上交期。")):
             with self.subTest(event=event):
@@ -186,6 +187,27 @@ class CheckTextTests(unittest.TestCase):
                 self.assertTrue(check_text(text, self.all["E04"], self.all["E04"]["工單"]))
         right = f"既有工單有 45 張轉為延遲、8 張延遲更久，另有 1 張恢復準時。{late} 無法按原定交期完工。{worse} 的延遲時數增加。"
         self.assertEqual(check_text(right, self.all["E04"], self.all["E04"]["工單"]), [])
+
+    def test_late_orders_cannot_be_left_out(self):
+        facts = self.all["E02"]
+        self.assertTrue(check_text("C12 故障停機摘要。", facts, facts["工單"], must_warn=True))
+        self.assertEqual(check_text("C12 故障停機，WO26120025 趕不上交期。", facts, facts["工單"], must_warn=True), [])
+
+    def test_customer_type_must_match(self):
+        for text in ("WO26120025（外銷，80 條）趕不上交期。", "外銷工單 WO26120025 趕不上交期。",
+                     "WO26120025 趕不上交期，請聯絡外銷客戶。"):
+            with self.subTest(text=text):
+                self.assertTrue(self.problems(text))
+        self.assertEqual(self.problems("WO26120025（替換市場，80 條）趕不上交期，請聯絡替換市場客戶。"), [])
+
+    def test_count_of_named_orders(self):
+        """「上述四張工單」可以；把總數說成「另有」會重複計算。"""
+        facts = self.all["E04"]
+        shown = [o for o in facts["工單"] if o["變動"] == "轉為延遲"][:4]
+        names = "、".join(o["工單編號"] for o in shown)
+        self.assertEqual(check_text(f"{names} 趕不上交期。請聯絡上述四張工單的客戶。", facts, shown), [])
+        self.assertTrue(check_text(f"{names} 趕不上交期。請聯絡上述三張工單的客戶。", facts, shown))
+        self.assertTrue(check_text(f"{names} 等工單延遲，另有 45 張轉為延遲。", facts, shown))
 
     def test_details_in_brackets_must_belong_to_that_order(self):
         text = "WO26120196（替換市場，B 級，110 條）與 WO26120147（替換市場，B 級，100 條）無法趕上交期。"
