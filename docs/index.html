@@ -206,6 +206,18 @@
       .select { flex: 1; }
       th, td { padding-inline: 12px; }
     }
+    .kpi-foot .number-unit, .compare-stat .number-unit { display: inline; white-space: nowrap; }
+    .kpi, .compare-stat { min-width: 0; overflow-wrap: anywhere; }
+    .kpi-foot { line-height: 1.5; }
+    .segmented button:disabled, button:disabled { cursor: not-allowed; opacity: .55; }
+    .data-alert { margin-bottom: 16px; padding: 12px; border-radius: 8px; background: #fff5e8; color: #845014; }
+    .scroll-tip { display: none; }
+    @media (max-width: 620px) {
+      .scroll-tip { display: block; margin: 0 16px 8px; color: var(--muted); font-size: 11px; }
+      .kpi { padding: 12px; }
+      .kpi-foot { font-size: 11px; }
+      .kpi-value { font-size: 21px; }
+    }
   </style>
 </head>
 <body>
@@ -248,11 +260,12 @@
         <div class="hero-meta"><strong>今日生產計畫</strong><span>3 條產線　·　20 張工單　·　3 張急單</span></div>
       </section>
 
+      <div id="dataAlert" class="data-alert" role="alert" hidden></div>
       <section class="kpis" aria-label="排程摘要">
-        <article class="kpi"><div class="kpi-top"><span>已排工單</span><span class="kpi-icon">▤</span></div><div class="kpi-value" id="kpiOrders">20</div><div class="kpi-foot">涵蓋全部可排工單</div></article>
-        <article class="kpi"><div class="kpi-top"><span>準時交付</span><span class="kpi-icon">✓</span></div><div class="kpi-value" id="kpiOnTime">20 <small>/ 20 張</small></div><div class="kpi-foot" id="kpiOnTimeFoot">依模擬交期計算</div></article>
-        <article class="kpi"><div class="kpi-top"><span>換線時間</span><span class="kpi-icon">↻</span></div><div class="kpi-value" id="kpiSetup">0 <small>分鐘</small></div><div class="kpi-foot" id="kpiSetupFoot"></div></article>
-        <article class="kpi"><div class="kpi-top"><span>最晚完工</span><span class="kpi-icon">◷</span></div><div class="kpi-value" id="kpiFinish">13:45</div><div class="kpi-foot" id="kpiFinishFoot"></div></article>
+        <article class="kpi"><div class="kpi-top"><span>已排工單</span><span class="kpi-icon">▤</span></div><div class="kpi-value" id="kpiOrders">—</div><div class="kpi-foot" id="ordersFoot">涵蓋全部可排工單</div></article>
+        <article class="kpi"><div class="kpi-top"><span>準時交付</span><span class="kpi-icon">✓</span></div><div class="kpi-value" id="kpiOnTime">—</div><div class="kpi-foot" id="kpiOnTimeFoot">依模擬交期計算</div></article>
+        <article class="kpi"><div class="kpi-top"><span>換線時間</span><span class="kpi-icon">↻</span></div><div class="kpi-value" id="kpiSetup">—</div><div class="kpi-foot" id="kpiSetupFoot"></div></article>
+        <article class="kpi"><div class="kpi-top"><span>最晚完工</span><span class="kpi-icon">◷</span></div><div class="kpi-value" id="kpiFinish">—</div><div class="kpi-foot" id="kpiFinishFoot"></div></article>
       </section>
 
       <section class="dashboard-grid" id="schedule">
@@ -264,6 +277,7 @@
               <button id="baselineTab" type="button" role="tab" aria-selected="false">交期基準</button>
             </div>
           </div>
+          <div class="scroll-tip">左右滑動查看更多</div>
           <div class="timeline-wrap"><div class="timeline-inner">
             <div class="timeline-head"><div>產線 / 可生產規格</div><div class="axis" id="timeAxis"></div></div>
             <div id="timelineRows"></div>
@@ -299,11 +313,11 @@
       </section>
 
       <section class="panel compare-panel" aria-label="方案差異摘要">
-        <div class="compare-intro"><h3>方案比較</h3><p>同一批工單的兩種排法，指標由排程程式預先計算。</p></div>
-        <div class="compare-stat"><span>換線次數</span><strong id="compareSetupCount">0 次</strong><small id="compareSetupDelta">基準 3 次</small></div>
-        <div class="compare-stat"><span>換線總時間</span><strong id="compareSetupMinutes">0 分</strong><small>基準方案 125 分</small></div>
-        <div class="compare-stat"><span>急單加權延遲</span><strong id="compareTardiness">0 分</strong><small>兩方案皆無延遲</small></div>
-        <div class="compare-stat"><span>最晚完工</span><strong id="compareMakespan">13:45</strong><small id="compareFinishDelta">比基準早 38 分鐘</small></div>
+        <div class="compare-intro"><h3>方案比較</h3><p>顯示建議方案的數值及相較交期基準的差異。</p></div>
+        <div class="compare-stat"><span>換線次數</span><strong id="compareSetupCount">—</strong><small id="compareSetupDelta"></small></div>
+        <div class="compare-stat"><span>換線總時間</span><strong id="compareSetupMinutes">—</strong><small id="compareMinutesDelta"></small></div>
+        <div class="compare-stat"><span>急單加權延遲</span><strong id="compareTardiness">—</strong><small id="compareLateDelta"></small></div>
+        <div class="compare-stat"><span>最晚完工</span><strong id="compareMakespan">—</strong><small id="compareFinishDelta"></small></div>
       </section>
 
       <section class="panel orders-panel" id="orders">
@@ -314,7 +328,8 @@
             <select class="select" id="lineFilter" aria-label="依產線篩選"><option value="all">全部產線</option><option value="L1">產線 L1</option><option value="L2">產線 L2</option><option value="L3">產線 L3</option></select>
           </div>
         </div>
-        <div class="table-wrap"><table>
+        <div class="scroll-tip">左右滑動查看更多</div>
+          <div class="table-wrap"><table>
           <thead><tr><th>工單</th><th>產線</th><th>規格</th><th>數量</th><th>開始 / 完成</th><th>交期</th><th>狀態</th></tr></thead>
           <tbody id="orderRows"></tbody>
         </table></div>
@@ -329,13 +344,14 @@
   <script src="./demo-data.js"></script>
   <script>
     (() => {
-      const DATA = window.M_FACTORY_DEMO;
+      const DATA = window.M_FACTORY_DEMO ?? {};
       const state = { view: 'heuristic', selectedOrder: null, toastTimer: null };
       const $ = (id) => document.getElementById(id);
       const minuteLabel = (minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-      const viewData = () => DATA[state.view];
+      const available = key => Array.isArray(DATA[key]?.orders);
+      const viewData = () => available(state.view) ? DATA[state.view] : null;
       const orderInfo = (id) => DATA.orders.find((order) => order.order_id === id);
-      const scheduledOrders = () => viewData().orders;
+      const scheduledOrders = () => viewData()?.orders ?? [];
       const itemFor = (id) => scheduledOrders().find((item) => item.order_id === id);
       const currentLineItems = (lineId) => scheduledOrders().filter((item) => item.line_id === lineId).sort((a, b) => a.start_minute - b.start_minute);
 
@@ -352,6 +368,13 @@
       }
 
       function renderTimeline() {
+        if (!viewData()) {
+          $('timelineRows').replaceChildren();
+          $('timeAxis').replaceChildren();
+          $('scheduleSub').textContent = '無可用班表';
+          return;
+        }
+        renderAxis();
         const start = DATA.lines[0].shift_start_minute;
         const end = DATA.lines[0].shift_end_minute;
         $('timelineRows').innerHTML = DATA.lines.map((line) => {
@@ -373,29 +396,88 @@
         $('scheduleSub').textContent = `${viewData().method} · ${scheduledOrders().length} 張工單`;
       }
 
+      const insufficient = '資料不足，無法比較';
+      const valid = Number.isFinite;
+
+      function comparison() {
+        function metric(field, label, unit, better = '減少', worse = '增加') {
+          const base = available('baseline') ? DATA.baseline.metrics?.[field] : undefined;
+          const idea = available('heuristic') ? DATA.heuristic.metrics?.[field] : undefined;
+          const value = state.view === 'baseline' ? base : idea;
+          const format = n => !valid(n) ? '—' :
+            field === 'makespan_minute' ? minuteLabel(n) : `${n} ${unit}`;
+          const missing = [];
+          if (!valid(base)) missing.push('交期基準');
+          if (!valid(idea)) missing.push('建議方案');
+          const diff = missing.length ? null : base - idea;
+          const delta = missing.length
+            ? `${insufficient}（${missing.join('、')}缺少有效${label}）`
+            : diff === 0 ? label + '無差異' : `${diff > 0 ? better : worse} ${Math.abs(diff)} ${unit}`;
+          return {
+            value, diff, current: format(value), suggested: format(idea), delta,
+            answer: missing.length ? `${label}：${delta}` : `${label}：${format(base)} → ${format(idea)}（${delta}）`,
+          };
+        }
+        return {
+          count: metric('setup_count', '換線次數', '次'),
+          setup: metric('setup_minutes', '換線時間', '分鐘'),
+          finish: metric('makespan_minute', '最晚完工', '分鐘', '提前', '延後'),
+          weighted: metric('weighted_tardiness_minutes', '急單加權延遲', '分鐘'),
+          total: metric('total_tardiness_minutes', '總延遲', '分鐘'),
+        };
+      }
+
+      // 用獨立元素保留數值和單位間的空格，避免窄螢幕拆行。
+      function setNote(id, text) {
+        const node = $(id);
+        node.replaceChildren();
+        for (const part of text.split(/(\d+(?:\.\d+)? (?:分鐘|次))/)) {
+          if (!/^\d/.test(part)) {
+            node.append(part);
+          } else {
+            const span = document.createElement('span');
+            span.className = 'number-unit';
+            span.textContent = part;
+            node.append(span);
+          }
+        }
+      }
+
       function renderMetrics() {
         const current = viewData();
-        const baseline = DATA.baseline;
-        const metrics = current.metrics;
-        const onTime = current.orders.filter((item) => item.tardiness_minutes === 0).length;
-        const setupDiff = baseline.metrics.setup_minutes - metrics.setup_minutes;
-        const finishDiff = baseline.metrics.makespan_minute - metrics.makespan_minute;
-        $('kpiOrders').textContent = String(current.orders.length);
-        $('kpiOnTime').innerHTML = `${onTime} <small>/ ${current.orders.length} 張</small>`;
-        $('kpiOnTimeFoot').textContent = metrics.total_tardiness_minutes === 0 ? '全部工單依模擬交期準時' : `總延遲 ${metrics.total_tardiness_minutes} 分鐘`;
-        $('kpiSetup').innerHTML = `${metrics.setup_minutes} <small>分鐘</small>`;
-        $('kpiSetupFoot').innerHTML = state.view === 'heuristic' ? `<span class="positive">比基準少 ${setupDiff} 分鐘</span> · ${metrics.setup_count} 次換線` : `建議方案可減少 ${setupDiff} 分鐘`;
-        $('kpiFinish').textContent = minuteLabel(metrics.makespan_minute);
-        $('kpiFinishFoot').innerHTML = state.view === 'heuristic' ? `<span class="positive">比基準提前 ${finishDiff} 分鐘</span>` : `建議方案提前 ${finishDiff} 分鐘`;
-        $('compareSetupCount').textContent = `${DATA.heuristic.metrics.setup_count} 次`;
-        $('compareSetupDelta').textContent = `基準 ${baseline.metrics.setup_count} 次`;
-        $('compareSetupMinutes').textContent = `${DATA.heuristic.metrics.setup_minutes} 分`;
-        $('compareTardiness').textContent = `${DATA.heuristic.metrics.weighted_tardiness_minutes} 分`;
-        $('compareMakespan').textContent = minuteLabel(DATA.heuristic.metrics.makespan_minute);
-        $('compareFinishDelta').textContent = `比基準早 ${baseline.metrics.makespan_minute - DATA.heuristic.metrics.makespan_minute} 分鐘`;
+        const { count, setup, finish, weighted, total } = comparison();
+        const orders = scheduledOrders();
+        const onTime = orders.filter(item => item.tardiness_minutes === 0).length;
+        $('kpiOrders').textContent = current ? String(orders.length) : '—';
+        $('ordersFoot').textContent = current ? '涵蓋全部可排工單' : '無可用班表';
+        $('kpiOnTime').innerHTML = current && orders.every(item => valid(item.tardiness_minutes))
+          ? `${onTime} <small>/ ${orders.length} 張</small>` : '—';
+        setNote('kpiOnTimeFoot', !valid(total.value) ? '缺少總延遲資料' :
+          total.value === 0 ? '全部工單依模擬交期準時' : `總延遲 ${total.current}`);
+        $('kpiSetup').innerHTML = valid(setup.value) ? `${setup.value} <small>分鐘</small>` : '—';
+        setNote('kpiSetupFoot', setup.diff === null && count.diff === null
+          ? '換線' + insufficient : `建議方案相比基準：${setup.delta} · ${count.delta}`);
+        $('kpiSetupFoot').classList.toggle('positive', valid(setup.diff) && setup.diff > 0 && valid(count.diff) && count.diff >= 0);
+        $('kpiFinish').textContent = finish.current;
+        setNote('kpiFinishFoot', `建議方案相比基準：${finish.delta}`);
+        $('kpiFinishFoot').classList.toggle('positive', valid(finish.diff) && finish.diff > 0);
+        for (const [valueId, deltaId, item] of [
+          ['compareSetupCount', 'compareSetupDelta', count],
+          ['compareSetupMinutes', 'compareMinutesDelta', setup],
+          ['compareTardiness', 'compareLateDelta', weighted],
+          ['compareMakespan', 'compareFinishDelta', finish],
+        ]) {
+          $(valueId).textContent = item.suggested;
+          setNote(deltaId, item.delta);
+        }
       }
 
       function renderOrders() {
+        if (!viewData()) {
+          $('orderCountLabel').textContent = '無可用班表';
+          $('orderRows').replaceChildren();
+          return;
+        }
         const term = $('orderSearch').value.trim().toUpperCase();
         const line = $('lineFilter').value;
         const rows = scheduledOrders().filter((item) => {
@@ -426,7 +508,24 @@
       }
 
       function changeView(view) {
-        state.view = view;
+        const previous = state.view;
+        state.view = [view, 'heuristic', 'baseline'].find(available);
+        view = state.view;
+        const missing = ['heuristic', 'baseline'].filter(key => !available(key));
+        document.querySelector('.hero-meta').hidden = !view;
+        document.querySelector('.compare-intro p').textContent = missing.length
+          ? insufficient : '顯示建議方案的數值及相較交期基準的差異。';
+        for (const key of ['heuristic', 'baseline']) $(key + 'Tab').disabled = !available(key);
+        $('dataAlert').hidden = !missing.length;
+        $('dataAlert').textContent = !view ? '資料載入失敗，兩份排程均無法使用。請確認展示資料後重新載入。'
+          : missing.length ? `${$(missing[0] + 'Tab').textContent}資料缺漏，目前只顯示${$(view + 'Tab').textContent}。` : '';
+        for (const id of ['exportCsv', 'orderSearch', 'lineFilter']) $(id).disabled = !view;
+        if (previous !== view || missing.length) {
+          state.selectedOrder = null;
+          $('toast').classList.remove('show');
+          $('messages').replaceChildren();
+          addMessage(view ? `目前顯示${$(view + 'Tab').textContent}，共 ${scheduledOrders().length} 張工單。` : '資料載入失敗，請先確認排程資料。', 'assistant');
+        }
         $('heuristicTab').classList.toggle('active', view === 'heuristic');
         $('baselineTab').classList.toggle('active', view === 'baseline');
         $('heuristicTab').setAttribute('aria-selected', String(view === 'heuristic'));
@@ -441,19 +540,23 @@
         const compare = /比較|差異|為什麼.*(好|建議)|換線/.test(q);
         const orderMatch = question.toUpperCase().match(/O\d{3}/);
         if (compare) {
-          const base = DATA.baseline.metrics;
-          const idea = DATA.heuristic.metrics;
-          const saved = base.setup_minutes - idea.setup_minutes;
-          const earlier = base.makespan_minute - idea.makespan_minute;
-          return `啟發式方案將換線由 ${base.setup_count} 次、${base.setup_minutes} 分鐘降到 ${idea.setup_count} 次、${idea.setup_minutes} 分鐘；最晚完工由 ${minuteLabel(base.makespan_minute)} 提前到 ${minuteLabel(idea.makespan_minute)}，提早 ${earlier} 分鐘。兩個方案在這組模擬資料中的總延遲都是 ${idea.total_tardiness_minutes} 分鐘。這是排程結果比較，不代表已證明全域最佳。`;
+          const metrics = comparison();
+          return [
+            '交期基準 → 建議方案',
+            ...Object.values(metrics).map(item => item.answer),
+            '這是排程結果比較，不代表已證明全域最佳。',
+          ].join('\n');
         }
+        if (!viewData()) return '資料載入失敗，無法查詢工單。';
         if (/急單/.test(q)) {
           const urgent = scheduledOrders().filter((item) => orderInfo(item.order_id).urgent).sort((a, b) => a.start_minute - b.start_minute);
           return urgent.length ? `目前方案有 ${urgent.length} 張急單：\n${urgent.map((item) => `${item.order_id}｜${item.line_id}｜${minuteLabel(item.start_minute)}–${minuteLabel(item.finish_minute)}｜交期 ${minuteLabel(item.due_minute)}`).join('\n')}` : '目前方案沒有急單資料。';
         }
         if (/延遲|逾期/.test(q)) {
+          const { total } = comparison();
+          if (!valid(total.value)) return '缺少總延遲資料，無法確認延遲情形。';
           const late = scheduledOrders().filter((item) => item.tardiness_minutes > 0);
-          return late.length ? `目前有 ${late.length} 張延遲工單：\n${late.map((item) => `${item.order_id}：延遲 ${item.tardiness_minutes} 分鐘`).join('\n')}` : `目前顯示的${viewData().method}中，20 張工單都在模擬交期前完成，總延遲為 0 分鐘。`;
+          return late.length ? `目前有 ${late.length} 張延遲工單：\n${late.map((item) => `${item.order_id}：延遲 ${item.tardiness_minutes} 分鐘`).join('\n')}` : `目前顯示的${viewData().method}中，${scheduledOrders().length} 張工單均準時，總延遲為 ${total.current}。`;
         }
         if (orderMatch) {
           const item = itemFor(orderMatch[0]);
@@ -513,10 +616,7 @@
         URL.revokeObjectURL(url);
       });
 
-      renderAxis();
-      renderMetrics();
-      renderTimeline();
-      renderOrders();
+      changeView(state.view);
     })();
   </script>
 </body>
