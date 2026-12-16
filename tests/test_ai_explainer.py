@@ -53,6 +53,13 @@ class ExplainTest(unittest.TestCase):
         self.assertIn("90", text, "要說明換線時間的差異")
         self.assertIn("105", text, "要說明總延遲的差異")
 
+    def test_says_increase_when_the_result_is_worse(self):
+        """變差時要說增加，不能寫成「減少 -20 分鐘」；沒變就說不變。"""
+        text = explain(make_result("依交期排序", 30, 45), make_result("搜尋排程", 50, 45))
+        self.assertIn("總延遲時間增加 20 分鐘", text)
+        self.assertIn("換線時間不變", text)
+        self.assertNotIn("-", text)
+
     def test_asks_user_to_confirm(self):
         """指標：使用者自行決定是否採用，說明不可以替使用者做決定。"""
         text = explain(make_result("依交期排序", 10, 45), make_result("搜尋排程", 0, 0))
