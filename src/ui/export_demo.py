@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from src.ui.strategy_view import build_strategy_view
 from src.ai.llm import ModelError
 from src.ai.messages import ARCHIVE, BREAKDOWN, TIME, read_table
 from src.ai.options import STRATEGIES, compare, describe_options, load_options
@@ -108,6 +109,28 @@ def build(client=None) -> dict:
                       "base": base, "recommended": after, "choices": choices})
         base = after
 
+    # 班表以完整 CSV 指紋共用。保留各自的來源，勿拿首頁 VNS 替代。
+    enterprise = build_strategy_view()
+    event_view = build_strategy_view("E03")
+    shared = {}
+    for model in (enterprise, event_view):
+        for row in model["strategies"]:
+            source = f"strategies/{model['experiment_id']}/{row['id']}/schedule"
+            fingerprint = row["fingerprint"]
+            if fingerprint not in shared:
+                shared[fingerprint] = next((key for key in packed
+                    if key.startswith(f"strategies/{model['experiment_id']}/")
+                    and hashlib.sha256((CURING / f"{key}.csv").read_bytes()).hexdigest() == fingerprint), source)
+            key = shared[fingerprint]
+            if key not in packed:
+                add(key)
+            plan = packed[key]
+            if plan["kpi"] != row["kpis"] or pack(source, load_plan(CURING/source))["orders"] != plan["orders"]:
+                raise ValueError(f"{source} 明細或指標不一致")
+            row["plan"] = key
+            row["source"] = source
+            plan["fingerprint"] = fingerprint
+
     stops = [[r["機台"], minutes(r["開始時間"]), minutes(r["結束時間"]), r["說明"], "START"]
              for r in read_table(ARCHIVE, "04_人力與行事曆/機台保養計畫.csv") if r["機台"].startswith("C")]
     stops += [[e["機台"], minutes(e["發生時間"]), minutes(e["停機結束時間"]), "故障停機", name]
@@ -117,6 +140,7 @@ def build(client=None) -> dict:
         "machines": sorted({b[0] for p in packed.values() for b in p["batches"]}),
         "columns": {"orders": "工單、料號、等級、客戶、數量、已排、交期、狀態、延遲小時、末批結束",
                     "batches": "機台、工單、數量、換線開始、生產開始、生產結束"},
+        "enterprise": enterprise, "enterpriseE03": event_view,
         "stops": stops, "steps": steps, "plans": packed,
     }
 

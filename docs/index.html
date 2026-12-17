@@ -296,6 +296,72 @@
       .briefGrid { gap:8px; }
     }
     @media(max-width:365px) { #core { grid-template-columns:1fr; } }
+    #strategies { padding:clamp(14px,2vw,26px); font-size:14px; line-height:1.65; }
+    #strategies h2,#strategies h3 { margin:0; }
+    #strategies p { margin:5px 0 12px; color:#52647a; }
+    #strategies small { display:block; font-size:12px; color:#53647a; }
+    #es-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; margin:14px 0; }
+    #es-cards button { padding:12px; text-align:left; background:white; border:1px solid var(--line); border-radius:9px; color:#173657; font-size:13px; line-height:1.7; }
+    #es-cards b { display:block; font-size:16px; margin-bottom:6px; }
+    #es-cards button:hover,#es-cards [aria-pressed=true] { border-color:#2864cf; background:#eff6ff; color:#154ca3; }
+    #es-cards [aria-pressed=true] b:after { content:' ✓'; }
+    .es-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }
+    .es-tools select { padding:7px; border:1px solid #bfccdf; border-radius:6px; color:#19395d; background:white; }
+    #es-rec { background:#f3f7fc; padding:16px; border-left:4px solid #2864cf; border-radius:7px; margin:16px 0; }
+    .es-pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    #strategies .es-good { color:#08714e; }
+    #strategies .es-bad { color:#af3037; }
+    #es-chart svg { display:block; width:100%;  margin:auto; }
+    #es-chart g[data-group] { cursor:pointer; }
+    #es-legend button { border-left:5px solid var(--color); white-space:normal; }
+    .es-scroll { overflow:auto; max-height:560px; margin:12px 0; }
+    #es-table { border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; }
+    #es-table th { position:sticky; top:0; z-index:2; background:#edf3fa; }
+    #es-table th:first-child,#es-table td:first-child { position:sticky; left:0; background:#f4f7fb; z-index:1; }
+    #es-table th:first-child { z-index:3; }
+    #es-table td,#es-table th { padding:9px; white-space:nowrap; }
+    #es-table [data-view] { background:#edf6ff; }
+    #es-table i { display:block; height:4px; background:#3779cc; margin:5px 0; }
+    @media(max-width:1100px) {
+      #es-cards { grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); }
+      .es-pair { grid-template-columns:1fr; gap:5px; }
+    }
+    @media(max-width:520px) {
+      #es-cards button { padding:8px; }
+      #es-table td,#es-table th { padding:6px; font-size:12px; }
+    }
+    #strategies #es-cards button,#es-table { font-size:14px; }
+    #es-heading { margin:14px 0 6px !important; }
+    #strategies summary { cursor:pointer; font-weight:600; color:#28476b; }
+    .es-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0; }
+    .es-stat { padding:12px; background:white; border:1px solid var(--line); border-radius:9px; color:#475973; }
+    .es-stat strong { display:block; font-size:clamp(18px,1.55vw,24px); color:#112f53; font-variant-numeric:tabular-nums; }
+    .es-note { color:#536174; background:#edf0f4; border-radius:6px; padding:8px 12px; }
+    #es-audit { overflow-wrap:anywhere; margin:12px 0; }
+    #es-table { table-layout:fixed; min-width:990px; }
+    #es-table thead th:first-child { width:150px; }
+    #es-table td:not(:first-child),#es-table th:not(:first-child) { white-space:normal; overflow-wrap:anywhere; }
+    .es-track { display:block; background:#e1e7ee; margin:6px 0; }
+    #es-table .es-track i { margin:0; height:6px; }
+
+    #es-chart text { pointer-events:none; }
+    #es-chart [data-group]:focus { outline:2px solid #1b57a8; }
+    #es-chart .es-label { font-weight:650; paint-order:stroke; stroke:white; stroke-width:4; }
+    @media(max-width:1150px) { .es-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:620px) {
+      .es-stats { grid-template-columns:1fr; }
+      #es-table thead th:first-child { width:115px; }
+      #es-table { min-width:915px; }
+      #es-rec { padding:10px; }
+    }
+    #es-event { white-space:pre-line; background:#edf5ff; border-left:3px solid #3064ae; }
+    #es-status { overflow-wrap:anywhere; }
+    #es-zone { padding:12px 16px; background:#f1f6fc; margin:0; }
+    #es-modal { max-height:90vh; overflow:auto; }
+    #es-modal textarea { display:block; min-height:58px; }
+    #es-actions .button,#es-files .button { white-space:normal; }
+    #orders .tools { flex-wrap:wrap; }
+    .es-tools button:disabled { opacity:.52; cursor:not-allowed; }
   </style>
 </head>
 <body>
@@ -309,6 +375,7 @@
       <nav class="nav" aria-label="主要導覽">
         <a href="#top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>排程總覽</a>
         <a href="#compare"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9h4v11z M11 20V4h4v16z M18 20v-7h3v7z"/></svg>方案比較</a>
+        <a href="#strategies"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="6" r="3"/></svg>企業策略</a>
         <a href="#schedule"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18 M6 6h8v2H6z M10 11h9v2h-9z M6 16h6v2H6z"/></svg>生產甘特圖</a>
         <a href="#events"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20z M12 10v4 M12 17v.2"/></svg>異常事件</a>
         <a href="#drafts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5z M9 9h6 M9 13h6 M9 17h4"/></svg>決策摘要</a>
@@ -348,7 +415,71 @@
         <p class="note" id="compareNote"></p>
       </section>
 
+      <section class="panel" id="strategies">
+        <h2>企業排程策略</h2>
+        <p>依據企業經營理念，比較交期、生產效率與排程穩定性的取捨。</p>
+        <div class="es-tools"><label>排程情境 <select id="es-scenario">
+          <option value="START">初始排程</option><option value="E03">E03 急單插單</option></select></label>
+          <span>獨立策略試算 · 不改變歷史回放</span></div>
+        <div id="es-body">
+          <small id="es-source"></small>
+          <h3>主管偏好</h3>
+          <div id="es-cards"></div>
+          <small>所有策略先降低未排產條數。綜合分數考量未準時工單、A 級交期、延遲時數及異動。偏好切換只更新本區，不會採用班表。</small>
+          <div class="es-tools">
+            <label>檢視班表 <select id="es-view"></select></label>
+            <label>比較基準 <select id="es-base"></select></label>
+            <button class="button" id="es-follow">檢視推薦班表</button>
+          </div>
+          <div id="es-event" class="es-note" hidden></div>
+          <div id="es-rec" aria-live="polite"></div>
+          <div class="es-tools" id="es-actions">
+            <button class="button" id="es-gantt">查看此方案甘特圖</button>
+            <button class="button" id="es-orders">查看此方案工單</button>
+            <button class="button primary" id="es-adopt">採用目前檢視方案</button>
+            <button class="button" id="es-undo">撤銷本次模擬採用</button>
+          </div>
+          <div class="es-note" id="es-status" role="status"></div>
+          <small>本操作僅記錄模擬決策，不會下達實際生產指令。歷史回放不受影響。</small>
+          <div class="es-tools" id="es-files">
+            <b>策略匯出</b>
+            <button class="button" id="es-download">檢視班表 · 七欄 CSV</button>
+            <button class="button" id="es-saved" disabled>已採用班表 · 七欄 CSV</button>
+            <button class="button" id="es-list">檢視工單明細 CSV</button>
+          </div>
+          <dialog id="es-modal" aria-labelledby="es-title">
+            <h3 id="es-title">主管確認 · 模擬採用</h3>
+            <p id="es-facts" style="white-space:pre-line"></p>
+            <label>選擇原因（選填，僅限本機）
+              <textarea class="field" style="width:100%" maxlength="400" id="es-reason"></textarea>
+            </label>
+            <p>本操作僅記錄模擬決策，不會下達實際生產指令。</p>
+            <div><button class="button" id="es-cancel">取消</button>
+              <button class="button primary" id="es-confirm">確認採用</button></div>
+          </dialog>
+          <p id="es-same"></p>
+          <h3>交期與生產效率取捨</h3>
+          <p>越靠左上方，代表以較少換線時間達到較高準時率。圓點越小，代表首模估計耗損越低。</p>
+          <label><input type="checkbox" id="es-toggle" checked> 顯示 Pareto 前緣</label>
+          <small>虛線僅協助辨識目前候選方案的取捨，不代表中間位置存在可行排程。</small>
+          <div id="es-chart"></div>
+          <div id="es-legend" class="es-tools"></div>
+          <div id="es-detail" aria-live="polite"></div>
+          <p id="es-pareto"></p>
+          <h3>策略指標比較</h3>
+          <small>長條從零起算，準時率上限 100%，其他以該列最大值為上限。異動張數相對各情境原基準（初始為人工，E03 為 E02），近期指起算後 24 小時內有批次異動的既有工單。可左右滑動查看各欄。</small>
+          <div class="es-scroll" tabindex="0"><table id="es-table" aria-label="各策略指標及相對差異"></table></div>
+          <small>目前以換線時間、換模次數及首模估計耗損作為成本代理指標，尚未換算實際財務金額。</small>
+          <details id="es-audit"><summary>資料來源與驗證資訊</summary><div id="es-hashes"></div></details>
+        </div>
+      </section>
+
+
       <section class="panel" id="schedule">
+        <div class="es-tools" id="es-zone"><b id="es-origin"></b>
+          <a class="button" href="#strategies">返回企業策略比較</a>
+          <button class="button" id="es-home">恢復排程總覽班表</button>
+          <a class="button" href="#orders">查看工單</a></div>
         <div class="panel-head">
           <div><h3>硫化機甘特圖</h3><p class="panel-sub" id="ganttSub"></p></div>
           <div class="segmented" id="zoom" role="group" aria-label="時間範圍">
@@ -395,7 +526,7 @@
         </section>
 
         <section class="panel ask-panel">
-          <div class="panel-head"><div><h3>查詢班表</h3><p class="panel-sub">由程式查目前選取的班表，不是 AI 回答。</p></div></div>
+          <div class="panel-head"><div><h3>查詢班表</h3><p class="panel-sub">僅查排程總覽選取的班表，不含企業策略。</p></div></div>
           <div class="chat" id="chat" aria-live="polite"></div>
           <div class="suggestions">
             <button type="button">比較方案</button><button type="button">未完成工單</button><button type="button">目前事件</button><button type="button">哪些 A 級工單延遲？</button><button type="button">C12 接下來做什麼？</button>
@@ -409,11 +540,13 @@
 
       <section class="panel" id="orders">
         <div class="panel-head">
-          <div><h3>工單明細</h3><p class="panel-sub" id="orderCount"></p></div>
+          <div><h3>工單明細</h3><button id="es-focus" class="button" hidden>在甘特圖定位</button><p class="panel-sub" id="orderCount"></p></div>
           <div class="tools">
             <input class="field" id="search" placeholder="工單或料號" aria-label="搜尋工單或料號" autocomplete="off">
+            <select class="field" id="grade" aria-label="客戶等級"><option value="">全部等級</option><option>A</option><option>B</option><option>C</option></select>
             <select class="field" id="show" aria-label="篩選狀態">
-              <option value="all">全部工單</option><option value="moved">這次有變動</option><option value="unfinished">未完成</option><option value="late">未準時</option><option value="A">A 級</option>
+              <option value="all">全部工單</option><option value="on">準時</option><option value="delayed">延遲</option>
+              <option value="recent">策略 · 近期異動</option><option value="urgent">策略 · 新增急單</option><option value="moved">既有異動</option><option value="unfinished">未完成</option><option value="late">未準時</option><option value="A">A 級</option>
             </select>
             <select class="field" id="machine" aria-label="篩選機台"><option value="">全部機台</option></select>
           </div>
@@ -696,26 +829,63 @@
 
       // ---------- 甘特圖 ----------
 
+      // 總覽仍持有自己的選擇。甘特圖與工單只透過這個來源讀取班表。
+      let workspace = null;
+      const activePlan = () => workspace ? workspace.plan : plan();
+      const activeStep = () => workspace ? workspace.step : state.step;
+      const activeName = () => workspace ? workspace.label : '排程總覽 · '+planName();
+      const activeChanges = () => workspace ? workspace.changes : choice()?.changes;
+      function syncWorkspace(next) {
+        workspace = next;
+        state.picked = null;
+        $('tip').hidden = true;
+        resetGanttFilter();
+        for (const id of ['search','machine','grade']) $(id).value = '';
+        $('show').value = 'all';
+        $('gFilter').querySelector('[value=moved]').disabled = !activeChanges();
+        $('es-origin').textContent = activeName();
+        $('es-home').disabled = !workspace;
+        $('es-focus').hidden = true;
+        $('chat').replaceChildren();
+        $('question').value = '';
+        if (plan()) say('查詢僅限排程總覽 · '+planName()+'，不含企業策略。');
+        if (!activePlan()) {
+          for (const id of ['gantt','gCount','detail','orderTable','draft','draftSub']) $(id).replaceChildren();
+          for (const id of ['ganttSub','orderCount','draftTitle']) $(id).textContent='班表不可用，請核對資料。';
+          return;
+        }
+        renderDraft();
+        renderGantt();
+        renderOrders();
+      }
+      $('es-home').onclick = ()=>syncWorkspace(null);
+      $('es-focus').onclick = ()=>{
+        state.zoom='all';
+        pressed($('zoom'),'zoom','all');
+        resetGanttFilter();
+        renderGantt();
+        ($('gantt').querySelector('.bar.picked') || $('schedule')).scrollIntoView({block:'center',inline:'center'});
+      };
       function range() {
         if (state.zoom === 'all') return [420, 420 + DATA.days * 1440];
-        const from = Math.max(420, Math.min((state.step.time ?? 420) - 720, 420 + (DATA.days - 3) * 1440));
+        const from = Math.max(420, Math.min((activeStep().time ?? 420) - 720, 420 + (DATA.days - 3) * 1440));
         return [from, from + 3 * 1440];
       }
-      const movedBatch = (b) => !isStart() && choice() && plans[state.step.base] && !plans[state.step.base].keys.has(b.key);
+      const movedBatch = (b) => workspace ? !workspace.prior?.keys.has(b.key) : !isStart() && choice() && plans[activeStep().base] && !plans[activeStep().base].keys.has(b.key);
 
       function renderGantt() {
-        if (!plan()) return;
-        const [from, to] = range(); const p = plan(); const box = $('gantt');
+        if (!activePlan()) return;
+        const [from, to] = range(); const p = activePlan(); const box = $('gantt');
         const x = (m) => (Math.min(Math.max(m, from), to) - from) / (to - from) * 100;
         const pixels = Math.max(box.clientWidth - 42, 700) / (to - from);
         const ticks = state.zoom === 'all' ? [from] : []; const every = state.zoom === 'all' ? 1440 : 360;
         for (let m = Math.ceil(from / every) * every; m < to; m += every) ticks.push(m);
         const left = (m) => `left:calc(42px + (100% - 42px) * ${x(m) / 100})`;
-        const index = DATA.steps.indexOf(state.step);
+        const index = DATA.steps.indexOf(activeStep());
         const stops = DATA.stops.filter((s) => DATA.steps.findIndex((t) => t.id === s[4]) <= index);
         const filter = $('gFilter').value;
         const term = $('gMachine').value.trim().toUpperCase();
-        const changes = choice()?.changes;
+        const changes = activeChanges();
         const matches = o => filter === 'all' || (filter === 'late' && o.status === '延遲') ||
           (filter === 'A' && o.level === 'A') || (filter === 'moved' && changes?.[o.no]?.[1]);
         const matching = p.batches.filter(b => matches(p.byNo.get(b.no)));
@@ -727,17 +897,17 @@
             const width = (Math.min(b.end, to) - Math.max(b.start, from)) * pixels;
             const label = width > 84 ? b.no : width > 34 ? b.no.slice(-4) : '';
             const setup = b.setup === null || b.setup >= to ? '' : `<div class="setup${picked}" data-no="${b.no}" data-key="${b.key}" style="left:${x(b.setup)}%;width:${x(b.start) - x(b.setup)}%"></div>`;
-            return b.start >= to ? setup : `${setup}<div class="bar${o.status !== '準時' ? ' late' : ''}${movedBatch(b) ? ' moved' : ''}${b.no === state.step.target ? ' target' : ''}${picked}" data-no="${b.no}" data-key="${b.key}" style="left:${x(b.start)}%;width:${x(b.end) - x(b.start)}%">${label}</div>`;
+            return b.start >= to ? setup : `${setup}<div class="bar${o.status !== '準時' ? ' late' : ''}${movedBatch(b) ? ' moved' : ''}${b.no === activeStep().target ? ' target' : ''}${picked}" data-no="${b.no}" data-key="${b.key}" style="left:${x(b.start)}%;width:${x(b.end) - x(b.start)}%">${label}</div>`;
           }).join('');
           return `<div class="lane"><span>${machine}</span><div class="track">${hatch}${bars}</div></div>`;
         }).join('');
-        const now = state.step.time;
+        const now = activeStep().time;
         box.classList.toggle('picking', Boolean(state.picked));
         box.innerHTML = `<div class="axis"><span></span><div>${ticks.map((m, i) => `<span style="left:${x(m)}%">${state.zoom === 'all' ? date(m) : i === 0 || m % 1440 === 0 ? `${date(m)} ${clock(m)}` : clock(m)}</span>`).join('')}</div></div>
           ${ticks.map((m) => `<i class="grid-line" style="${left(m)}"></i>`).join('')}${lanes}
           ${now === null ? '' : `<i class="now-line${x(now) > 80 ? ' flip' : ''}" style="${left(now)}"><span>事件發生 ${clock(now)}</span></i>`}`;
         $('gCount').textContent = '顯示 '+box.querySelectorAll('.bar').length+' 批 · KPI 仍以整份班表計算';
-        $('ganttSub').textContent = `${when(from)} – ${when(to)} ｜ 左右滑動查看。顯示「${planName()}」，${DATA.machines.length} 台硫化機、${p.batches.length} 批。` + (state.picked ? `已標出 ${state.picked}，再點一次取消。` : '點長條可以標出同一張工單。');
+        $('ganttSub').textContent = `${when(from)} – ${when(to)} ｜ 左右滑動查看。顯示「${activeName()}」，${DATA.machines.length} 台硫化機、${p.batches.length} 批。` + (state.picked ? `已標出 ${state.picked}，再點一次取消。` : '點長條可以標出同一張工單。');
       }
 
       function showTip(event) {
@@ -746,10 +916,10 @@
         let title; let body;
         if (el.dataset.tip) [title, ...body] = el.dataset.tip.split('\n');
         else {
-          const b = plan().batches.find((v) => v.key === el.dataset.key); const o = plan().byNo.get(b.no);
+          const b = activePlan().batches.find((v) => v.key === el.dataset.key); const o = activePlan().byNo.get(b.no);
           title = `${b.no}（${o.level} 級）`;
           body = [`${o.sku}，${o.customer}`, `${b.machine} 生產 ${b.qty} 條`, b.setup === null ? null : `${when(b.setup)} 開始換線`, `${when(b.start)} 到 ${when(b.end)}`,
-            `交期 ${when(o.due)}，${statusText(o)}`, movedBatch(b) ? '這一批和事件前不同' : null].filter(Boolean);
+            `交期 ${when(o.due)}，${statusText(o)}`, movedBatch(b) ? '這一批與原基準不同' : null].filter(Boolean);
         }
         const strong = document.createElement('b'); strong.textContent = title;
         tip.replaceChildren(strong, [].concat(body).join('\n')); tip.hidden = false;
@@ -770,6 +940,14 @@
       // ---------- 變更摘要 ----------
 
       function renderDraft() {
+        if (workspace) {
+          $('readers').hidden=true;
+          $('draftTitle').textContent='企業策略 · 規則式摘要';
+          $('draftSub').textContent=activeName();
+          const k=activePlan()?.kpi;
+          $('draft').textContent=k ? '準時率 '+(100*k.準時率).toFixed(2)+'% · 延遲 '+k.延遲工單數+' 張 · 換線 '+num(k.換線總分鐘)+' 分鐘。既有異動 '+workspace.row.modified_count+' 張，近期 '+workspace.row.imminent_count+' 張。' : '資料不足';
+          return;
+        }
         const summary = choice()?.summary;
         $('draftTitle').textContent = isStart() ? '系統計算摘要' : summary ? 'AI 變更摘要草稿 · 預錄或範本' : '事件前班表';
         $('readers').hidden = !isStart() && !summary;
@@ -841,30 +1019,34 @@
       // ---------- 工單明細 ----------
 
       function visibleOrders() {
-        const term = $('search').value.trim().toUpperCase(); const show = $('show').value; const machine = $('machine').value; const changes = choice()?.changes || {};
-        return plan().orders.filter((o) => (!term || o.no.includes(term) || o.sku.includes(term)) && (!machine || o.batches.some((b) => b.machine === machine))
-          && (show === 'all' || (show === 'unfinished' && o.finish === null) || (show === 'moved' && changes[o.no]?.[1]) || (show === 'late' && o.status !== '準時') || (show === 'A' && o.level === 'A')));
+        const term = $('search').value.trim().toUpperCase(); const show = $('show').value; const machine = $('machine').value; const changes = activeChanges() || {};
+        return activePlan().orders.filter((o) => (!$('grade').value || $('grade').value===o.level) &&
+           (!term || o.no.includes(term) || o.sku.includes(term)) && (!machine || o.batches.some((b) => b.machine === machine))
+          && (show === 'all' || (show==='on' && o.status==='準時') || (show==='delayed' && o.status==='延遲') ||
+            (show==='recent' && workspace?.row.imminent.includes(o.no)) || (show==='urgent' && workspace?.row.added.includes(o.no)) || (show === 'unfinished' && o.finish === null) || (show === 'moved' && changes[o.no]?.[1]) || (show === 'late' && o.status !== '準時') || (show === 'A' && o.level === 'A')));
       }
       const machinesOf = (o) => [...new Set(o.batches.map((b) => b.machine))].sort();
       function renderOrders() {
-        const picked = plan().byNo.get(state.picked);
+        if (!activePlan()) return;
+        $('es-focus').hidden=!state.picked;
+        const picked = activePlan().byNo.get(state.picked);
         $('detail').textContent = picked ? [
           picked.no+' · '+statusText(picked)+' · 已排 '+picked.planned+' / '+picked.qty+' 條',
           picked.finish === null ? '最後已排批次結束：'+when(picked.last)+'（未完成）' : '預計完工：'+when(picked.finish),
           ...picked.batches.map(b => b.machine+'　'+when(b.start)+' – '+when(b.end)+'　'+b.qty+' 條')
         ].join('\n') : '';
-        const rows = visibleOrders(); const changes = choice()?.changes || {};
-        $('orderCount').textContent = `「${planName()}」共 ${plan().orders.length} 張，目前列出 ${rows.length} 張。點工單編號可以在甘特圖標出來。`;
+        const rows = visibleOrders(); const changes = activeChanges() || {};
+        $('orderCount').textContent = `「${activeName()}」共 ${activePlan().orders.length} 張，目前列出 ${rows.length} 張。點工單編號可以在甘特圖標出來。`;
         $('orderTable').innerHTML = rows.length ? `<table><thead><tr><th>工單</th><th>料號</th><th>等級</th><th>客戶</th><th>數量</th><th>機台</th><th>預計完工</th><th>交期</th><th>狀態</th><th>這次變動</th></tr></thead><tbody>${rows.map((o) => `
           <tr class="${o.no === state.picked ? 'picked' : ''}"><td><button type="button" class="linkish" data-pick="${o.no}">${o.no}</button></td><td>${esc(o.sku)}</td><td>${esc(o.level)}</td><td>${esc(o.customer)}</td><td>${num(o.qty)}</td>
           <td>${machinesOf(o).join('、')}</td><td>${when(o.finish)}</td><td>${when(o.due)}</td><td><span class="pill ${o.status === '準時' ? 'ok' : 'late'}">${esc(statusText(o))}</span></td><td>${esc(changes[o.no]?.[0] || '—')}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">沒有符合條件的工單，請放寬篩選。</p>';
       }
 
-      function csvRows(seven) {
+      function csvRows(seven,source=plan()) {
         const rows = [['機台', '工單編號', '料號', '優先等級', '客戶類型', '數量', '換線開始', '生產開始', '生產結束', '需求完工時間', '狀態', '延遲小時']];
         const full = (m) => m === null ? '' : new Date(day0 + m * 60000).toISOString().slice(0, 16).replace('T', ' ');
-        [...plan().batches].sort((a, b) => a.machine.localeCompare(b.machine) || a.start - b.start).forEach((b) => {
-          const o = plan().byNo.get(b.no);
+        [...source.batches].sort((a, b) => a.machine.localeCompare(b.machine) || a.start - b.start).forEach((b) => {
+          const o = source.byNo.get(b.no);
           rows.push([b.machine, b.no, o.sku, o.level, o.customer, b.qty, full(b.setup), full(b.start), full(b.end), full(o.due), o.status, o.late ?? '']);
         });
         const required = ['機台','工單編號','料號','數量','換線開始','生產開始','生產結束'];
@@ -872,15 +1054,24 @@
         return seven ? rows.map(row => indexes.map(i => row[i])) : rows;
       }
       function exportCsv(seven) {
-        const output = csvRows(seven);
+        saveCsv(csvRows(seven),[seven?'驗收':'明細',isStart()?'初始':state.step.id,planName()].join('_')+'.csv');
+      }
+      function saveCsv(output,filename) {
         const csv = '﻿' + output.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\r\n');
         const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        link.download = `${seven ? '驗收' : '明細'}_${state.step.id === 'START' ? '初始' : state.step.id}_${planName()}.csv`; link.click(); URL.revokeObjectURL(link.href);
+        link.download = filename; link.click(); URL.revokeObjectURL(link.href);
       }
 
       // ---------- 事件繫結 ----------
 
       function renderAll() {
+        if (workspace) {
+          $('grade').value=$('machine').value=$('search').value='';
+          $('show').value='all';
+          workspace=null;
+        }
+        $('es-home').disabled=true;
+        $('es-focus').hidden=true;
         const s = state.step;
         if (!plan()) state.plan = [s.base,...s.choices.map(c => c.plan)].find(id => plans[id]);
         state.picked = null;
@@ -890,6 +1081,7 @@
         $('history').innerHTML = DATA.steps.slice(1).map(e =>
           `<button class="replay" data-replay="${e.id}" aria-pressed="${s===e}"><b>${e.id}</b><span>${when(e.time)}</span><span>${esc(e.title)}</span></button>`).join('');
         $('gFilter').querySelector('[value=moved]').disabled = !choice()?.changes;
+        $('es-origin').textContent=activeName();
         renderSteps();
         renderEvent();
         $('failure').textContent = plan() ? '' : '資料載入失敗，沒有可用的排程方案。';
@@ -975,10 +1167,328 @@
       $('gantt').addEventListener('pointermove', showTip); $('gantt').addEventListener('pointerleave', () => { $('tip').hidden = true; });
       $('exportCsv').onclick = () => exportCsv(false);
       $('seven').onclick = () => exportCsv(true);
-      ['search', 'show', 'machine'].forEach((id) => $(id).addEventListener('input', renderOrders));
+      ['search', 'show', 'machine','grade'].forEach((id) => $(id).addEventListener('input', renderOrders));
       let resizeTimer; addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderGantt, 120); });
 
       $('machine').insertAdjacentHTML('beforeend', DATA.machines.map((m) => `<option>${m}</option>`).join(''));
+      // 初始策略與事件回放各自持有選取狀態，不改寫首頁班表。
+      const memory = new Map();
+      const template = $('es-body').innerHTML;
+      const compact = matchMedia('(max-width: 700px)');
+      let redraw = ()=>{};
+      compact.addEventListener('change',()=>redraw());
+      function initEnterprise(model,scenario='START',activate=false) {
+        const event=scenario==='E03'?'E03':null;
+        redraw=()=>{};
+        $('es-body').innerHTML=template;
+        const rows = model?.strategies;
+        const ids = ['vip_first','delivery_first','cost_first','stability_first','balanced'];
+        if (model?.experiment_id !== (event?'E03_45_120':'static_42_360') || model.event_id!==event || !Array.isArray(rows) || rows.length !== ids.length ||
+            !ids.every(id => rows.some(r => r?.id === id)) ||
+            rows.some(r => !r.dataset || !r.baseline || !r.fingerprint || r.dataset !== model.dataset ||
+              r.baseline !== model.baseline || r.validation_status !== 'ok')) {
+          if (workspace || activate) syncWorkspace({plan:null,label:'企業策略不可用'});
+          $('es-body').textContent = '策略資料不完整或實驗基準不同，停止比較。目前無可用推薦結果';
+          return;
+        }
+        const find = id => rows.find(r => r.id === id);
+        const view = $('es-view'), base = $('es-base');
+        let pref = find('balanced');
+        const main = [fields[0], fields[11], fields[2], fields[6], fields[7],
+          ['modified_count','既有工單異動','張',-1], ['imminent_count','近期工單異動','張',-1]];
+        const metrics = [...main, ...fields.filter(f => !main.includes(f))];
+        const colors = ['#6345bd','#1173c3','#be560b','#008069','#ba3570'];
+        function value(row,[key,,unit]) {
+          const n = key.endsWith('_count') ? row[key] : row.kpis?.[key];
+          if (!valid(n) || n < 0) return null;
+          if (unit === '%') {
+            const denominator = key === 'A級工單準時率' ? row.a_count : row.kpis?.工單數;
+            if (!valid(denominator) || denominator <= 0 || n > 1) return null;
+          }
+          return n;
+        }
+        function display(n,unit) {
+          return n === null ? '—' : unit === '%' ? (100*n).toFixed(2)+'%' : num(n)+' '+unit;
+        }
+        function delta(row,field) {
+          const [,,unit,dir] = field;
+          const n = value(row,field), b = value(find(base.value),field);
+          if (n === null || b === null) return {text:insufficient};
+          const rate = unit === '%';
+          const diff = Math.round((n-b)*(rate ? 10000 : 100))/100;
+          if (!diff) return {text:'無差異'};
+          const sign = Math.sign(diff)*dir;
+          const verb = rate ? (diff>0?'提升':'下降') : (diff>0?'增加':'減少');
+          return {sign, text:verb+' '+num(Math.abs(diff))+' '+(rate?'個百分點':unit)};
+        }
+        function describe(row,field) {
+          return field[1]+' '+display(value(row,field),field[2]);
+        }
+        const step = DATA.steps.find(s=>s.id===scenario);
+        const title = event ? 'E03 急單插單' : '初始排程';
+        const prior = plans[event ? 'events_stable/E02' : 'manual'];
+        const key = ['mf-strategy-v1',model.experiment_id,scenario,model.dataset,model.baseline].join(':');
+        let saved = memory.get(key), volatile = false;
+        try {
+          if (!memory.has(key)) saved = JSON.parse(localStorage.getItem(key));
+        } catch { volatile = true; }
+        function persist(record) {
+          saved = record;
+          memory.set(key,record);
+          try {
+            if (record) localStorage.setItem(key,JSON.stringify(record));
+            else localStorage.removeItem(key);
+          } catch { volatile = true; }
+        }
+        function usable(row) {
+          const p = plans[row?.plan];
+          if (!row || !p || row.fingerprint!==DATA.plans[row.plan].fingerprint ||
+              !row.plan.startsWith('strategies/'+model.experiment_id+'/') ||
+              !metrics.every(f=>value(row,f)!==null) || row.kpis.違規數!==0 ||
+              !fields.every(([k])=>p.kpi?.[k]===row.kpis[k]) ||
+              p.orders.length!==row.kpis.工單數 || p.batches.length!==row.kpis.批次數 ||
+              !Array.isArray(row.modified) || !Array.isArray(row.imminent) || !Array.isArray(row.added) ||
+              row.modified.length!==row.modified_count || row.imminent.length!==row.imminent_count ||
+              (event && (!p.byNo.has(step.target) || !prior))) return false;
+          return p.batches.every(b=>DATA.machines.includes(b.machine) && valid(b.start) && valid(b.end) &&
+            b.end>b.start && b.qty>0 && valid(b.qty) && (b.setup===null || valid(b.setup))) &&
+            p.orders.every(o=>valid(o.qty) && valid(o.due) && o.level && o.sku &&
+              o.planned===o.batches.reduce((sum,b)=>sum+b.qty,0) &&
+              (o.planned<o.qty || (valid(o.finish) && valid(o.late))));
+        }
+        function adopted() {
+          const row = find(saved?.adopted_strategy);
+          return usable(row) && saved.experiment_id===model.experiment_id && saved.event_id===model.event_id &&
+            saved.schedule_fingerprint===row.fingerprint ? row : null;
+        }
+        function eventFacts(row,p) {
+          const o = p.byNo.get(step.target);
+          const before = prior.kpi.A級工單準時率, after = row.kpis.A級工單準時率;
+          const missed = list=>list.filter(x=>x.level==='A' && x.status!=='準時').length;
+          return [when(step.time)+' 急單 '+o.no+' · '+o.level+' 級 · '+num(o.qty)+' 條',
+            '交期 '+when(o.due)+' · 預計完工 '+when(o.finish)+' · '+statusText(o),
+            '相較事件前 E02 ｜ 既有異動 '+row.modified_count+' 張，近期 '+row.imminent_count+' 張',
+            'A 級準時率 '+display(before,'%')+' → '+display(after,'%')+'，未準時 '+missed(prior.orders)+' → '+missed(p.orders)+' 張（含新增急單）',
+            '下方卡片僅比較本次 E03 候選策略，非後續事件推演。'].join('\n');
+        }
+        function refresh(rec, activate=false) {
+          const row=find(view.value), ok=usable(row), chosen=adopted();
+          const label='企業策略 · '+title+' · '+row.name;
+          const p=ok ? plans[row.plan] : null;
+          $('es-event').hidden=!event;
+          $('es-event').textContent=event && ok ? eventFacts(row,p) : '';
+          $('es-status').textContent=(chosen ? '已模擬採用 '+chosen.name+' · '+saved.adopted_at+
+            (saved.decision_reason?' · '+saved.decision_reason:'') : '尚未採用')+
+            (ok?'':' ｜ 檢視班表不可用，資料缺漏、指紋不符或有違規，禁止採用。')+
+            (volatile?' ｜ 本機儲存不可用，僅本次頁面有效。':'');
+          for (const id of ['es-adopt','es-download','es-list','es-gantt','es-orders']) $(id).disabled=!ok;
+          $('es-undo').disabled=$('es-saved').disabled=!chosen;
+          const changes={};
+          if (ok) {
+            for (const no of row.modified) changes[no]=[row.imminent.includes(no)?'近期異動':'既有異動',true];
+            for (const no of row.added) changes[no]=['新增急單',false];
+          }
+          const next={plan:p,step,label,changes,prior,row};
+          if (activate || (workspace && (workspace.row!==row || workspace.plan!==p))) syncWorkspace(next);
+          for (const [id,anchor] of [['es-gantt','schedule'],['es-orders','orders']]) {
+            $(id).onclick=()=>{ syncWorkspace(next); $(anchor).scrollIntoView(); };
+          }
+          $('es-adopt').onclick=()=>{
+            if (!usable(row)) return;
+            const info=[title+' ｜ 主管偏好 '+pref.name,'系統推薦 '+(rec?.name || '無可用推薦')+' ｜ 即將採用 '+row.name,
+              ...[fields[0],fields[1],fields[2],fields[6],fields[7],fields[3],fields[4]].map(f=>describe(row,f))];
+            if (rec && rec!==row) info.push('所選班表與推薦不同，請確認取捨。');
+            if (row.kpis.延遲工單數 || row.kpis.未排完工單數) info.push('交期風險：有延遲或未完成工單，請先確認客戶承諾。');
+            $('es-facts').textContent=info.join('\n');
+            $('es-reason').value='';
+            $('es-modal').showModal();
+          };
+          $('es-cancel').onclick=()=>$('es-modal').close();
+          $('es-confirm').onclick=()=>{
+            if (!$('es-modal').open || !usable(row)) return;
+            persist({experiment_id:model.experiment_id,event_id:model.event_id,preferred_strategy:pref.id,
+              recommended_strategy:rec?.id || null,adopted_strategy:row.id,schedule_fingerprint:row.fingerprint,
+              adopted_at:new Date().toISOString(),decision_reason:$('es-reason').value.trim()});
+            $('es-modal').close();
+            refresh(rec);
+          };
+          $('es-undo').onclick=()=>{ persist(null); refresh(rec); };
+          function download(candidate,status,orders=false) {
+            if (!usable(candidate)) return;
+            const source=plans[candidate.plan];
+            const full=m=>m===null?'':new Date(day0+m*60000).toISOString().slice(0,16).replace('T',' ');
+            const output=orders ? [['工單編號','料號','優先等級','客戶類型','工單數量','已排數量','需求完工時間','排程完工時間','狀態','延遲小時','未排產條數'],
+              ...source.orders.map(o=>[o.no,o.sku,o.level,o.customer,o.qty,o.planned,full(o.due),full(o.finish),o.status,o.late??'',o.qty-o.planned])]
+              : csvRows(true,source);
+            saveCsv(output,[event||'initial',candidate.id,status,orders?'orders':'schedule'].join('_')+'.csv');
+          }
+          $('es-saved').onclick=()=>download(adopted(),'adopted');
+          $('es-download').onclick=()=>download(row,'view');
+          $('es-list').onclick=()=>download(row,'view',true);
+        }
+        function advice(rec) {
+          const box = $('es-rec');
+          const current = find(view.value), reference = find(base.value);
+          box.dataset.choice = rec?.id || '';
+          $('es-follow').disabled = !rec;
+          const shared = current.fingerprint === reference.fingerprint;
+          const other = rows.find(r => r.fingerprint !== reference.fingerprint);
+          const reason = current === reference ? '目前檢視方案與比較基準相同，請切換其他方案查看差異。' :
+            esc(current.name)+'與'+esc(reference.name)+'在本次實驗中產生相同的排程結果。';
+          const cards = [main[3],main[4],main[0],main[2]].map(f=>{
+            const n=value(current,f), b=value(reference,f), d=delta(current,f);
+            const tone = shared ? '' : d.sign>0?'es-good':d.sign<0?'es-bad':'';
+            const pct = f[2]!=='%' && b>0 && n!==null ? Math.abs(n-b)/b*100 : null;
+            const relative = valid(pct) && d.sign ? ' · '+(n<b?'減少':'增加')+pct.toFixed(2)+'%' : '';
+            return `<div class="es-stat">${f[1]}<strong>${display(n,f[2])}</strong>
+              <span class="${tone}">${d.text}${relative}</span></div>`;
+          }).join('');
+          box.innerHTML = `<div>主管偏好 <b>${esc(pref.name)}</b>　${rec?'系統推薦 <b>'+esc(rec.name)+'</b>':'目前無可用推薦結果'}　· 規則式分析</div>
+            <small>${rec?'目前候選方案中的推薦結果，依據 '+esc(pref.priority):'請檢查資料完整性。'}
+              ${rec && rec!==current?'檢視班表與推薦不同，下列摘要依檢視班表計算。':''}</small>
+            <h3 id="es-heading">檢視${esc(current.name)} · 比較基準為${esc(reference.name)}</h3>
+            ${shared?`<div class="es-note">${reason} ${other?'<button class="button" id="es-other">改看'+esc(other.name)+'</button>':''}</div>`:''}
+            <div class="es-stats">${cards}</div>
+            <details><summary>詳細分析 · 交期風險與生產異動</summary>
+            <p>${[fields[1],fields[4],main[1],fields[8],main[5],main[6]].map(f=>describe(current,f)+'（'+delta(current,f).text+'）').join('、')}</p>
+            請確認客戶可接受的交期，再衡量換線與近期改排負擔。</details>`;
+          if ($('es-other')) $('es-other').onclick = ()=>{ view.value=other.id; draw(); view.focus(); };
+        }
+        function table(rec) {
+          const column = r => r.id === view.value ? 'data-view' : '';
+          const tags = r => [r.id===view.value?'檢視':'',r===rec?'推薦':'',r.id===base.value?'基準':''].filter(Boolean).join(' · ');
+          const header = rows.map(r=>`<th ${column(r)}>${esc(r.name)}<small>${tags(r)}</small></th>`).join('');
+          const body = metrics.map(f => {
+            const [key,label,unit,dir] = f;
+            const numbers = rows.map(r=>value(r,f)).filter(valid);
+            const max = unit==='%' ? 1 : Math.max(0,...numbers);
+            const best = dir>0 ? Math.max(...numbers) : Math.min(...numbers);
+            const tied = numbers.filter(n=>n===best).length>1;
+            const cells = rows.map(r=>{
+              const n=value(r,f), d=delta(r,f);
+              const bar = main.includes(f) && n!==null ? `<span class="es-track"><i style="width:${max ? n/max*100 : 0}%"></i></span>` : '';
+              const mark = dir && numbers.length===rows.length && n===best ? (tied?'並列最佳':'本項最佳') : '';
+              const tone = d.sign>0?'es-good':d.sign<0?'es-bad':'';
+              return `<td data-strategy="${r.id}" ${column(r)}><strong ${n===null?'data-empty':''}>${display(n,unit)}</strong>
+                ${bar}<small class="${tone}">${d.text}</small><small>${mark}</small></td>`;
+            }).join('');
+            return `<tr data-metric="${key}"><td>${label}<small>${dir>0?'高值較佳':dir<0?'低值較佳':'參考值'}</small></td>${cells}</tr>`;
+          }).join('');
+          $('es-table').innerHTML = `<thead><tr><th>指標</th>${header}</tr></thead><tbody>${body}</tbody>`;
+        }
+        function scatter(rec) {
+          const span = compact.matches ? 400 : 740;
+          const width = span+90;
+          const points = rows.map((row,i)=>({row,i,x:value(row,main[3]),y:value(row,main[0]),kg:value(row,main[4])}))
+            .filter(p=>[p.x,p.y,p.kg].every(valid));
+          const groups = new Map();
+          for (const p of points) {
+            const key = p.x+','+p.y;
+            if (!groups.has(key)) groups.set(key,[]);
+            groups.get(key).push(p);
+          }
+          const xmax = Math.max(1,Math.ceil(Math.max(0,...points.map(p=>p.x))/5000))*5000;
+          const kgMax = Math.max(1,...points.map(p=>p.kg));
+          const floor = Math.max(0,Math.floor(Math.min(1,...points.map(p=>p.y))*10-1)/10);
+          const ticks = [0,.25,.5,.75,1].map(t=>`
+            <path d="M46 ${256-200*t}h${span} M${46+span*t} 56v200" stroke="#dae3ed" fill="none"/>
+            <text x="38" y="${261-200*t}" text-anchor="end">${num((floor+(1-floor)*t)*100)}</text>
+            <text x="${46+span*t}" y="278" text-anchor="middle">${num(xmax*t)}</text>`).join('');
+          const xy = ({x,y})=>[46+span*x/xmax,256-200*(y-floor)/(1-floor)];
+          const frontier = points.filter(p=>!points.some(q=>q.x<=p.x && q.y>=p.y && (q.x<p.x || q.y>p.y)));
+          const vertices = [...new Set(frontier.sort((a,b)=>a.x-b.x).map(p=>xy(p).join(',')))];
+          const ready = points.length===rows.length && vertices.length>1;
+          $('es-toggle').disabled = !ready;
+          const line = ready ? `<polyline id="es-frontier" points="${vertices.join(' ')}" stroke="#536984"
+            stroke-dasharray="6 5" stroke-width="1.6" fill="none" display="${$('es-toggle').checked?'inline':'none'}"/>` : '';
+          const dots = [...groups.values()].map(group=>{
+            const {x,y}=group[0];
+            const labels = compact.matches ? group.map(p=>p.i+1).join('/') :
+              group.map(p=>esc(p.row.name.replaceAll(' ',''))).join('／');
+            // 僅移動引導線及文字。相鄰的交期與穩定策略分別向左上及左下標記。
+            const [px,py] = xy(group[0]);
+            const left = px > width*.65;
+            const below = group.length>1 || (py < 95 && group.some(p=>p.row.id==='stability_first'));
+            const dx = event && group.length>1 ? -78 : (left?-1:1)*(group.length>1?12:34);
+            const dy = event ? (group.length>1 ? 12 : left ? 70 : -32) : below ? (group.length>1?75:40) : -32;
+            const tip = group.map(p=>esc(p.row.name)+' '+num(x)+' 分鐘 · '+display(y,'%')+' · '+num(p.kg)+' kg').join('；');
+            const rings = group.map(({i,kg,row},j)=>{
+              const radius = 11*Math.sqrt(kg/kgMax);
+              const dash = group.length>1 ? `pathLength="${group.length}" stroke-dasharray="1 ${group.length-1}" stroke-dashoffset="${-j}"` : '';
+              return `<circle data-dot="${row.id}" r="${radius}" fill="${colors[i]}" fill-opacity=".35" stroke="${colors[i]}" stroke-width="2" ${dash}/>`;
+            }).join('');
+            const has = id=>group.some(p=>p.row.id===id);
+            return `<g tabindex="0" role="button" aria-label="${tip}" data-group="${group.map(p=>p.row.id).join(',')}" transform="translate(${px} ${py})">
+              <title>${tip}</title>${rings}
+              ${has(rec?.id)?'<circle r="15" fill="none" stroke="#08714e" stroke-dasharray="3 2"/>':''}
+              ${has(view.value)?'<rect x="-18" y="-18" width="36" height="36" fill="none" stroke="#163962"/>':''}
+              <path d="M0 ${below?17:-17} L${dx} ${dy}" fill="none" stroke="#65758b"/>
+              <text class="es-label" text-anchor="${left?'end':'start'}" x="${dx+(left?-4:4)}" y="${dy+5}">${labels}</text></g>`;
+          }).join('');
+          $('es-chart').innerHTML = `<svg viewBox="0 0 ${width} 318" fill="#203b59" font-size="15" aria-label="換線時間與準時率，詳細數據見下表">
+            <text x="6" y="18">準時交貨率（%）</text>${ticks}${line}${dots}
+            <text x="${width/2}" y="309" text-anchor="middle">換線時間（分鐘）</text></svg>
+            <small>虛線圈為推薦，方框為檢視。共用座標以斜線分隔，點選可輪流檢視。缺值不繪點。</small>`;
+          $('es-legend').innerHTML = rows.map((r,i)=>`<button class="button" data-es-pick="${r.id}" style="--color:${colors[i]}">${i+1} ${esc(r.name)}${rec===r?' · 推薦':''}${r.id===view.value?' · 檢視':''}</button>`).join('');
+          const selected=find(view.value);
+          $('es-detail').textContent = '檢視 '+selected.name+'　'+main.map(f=>describe(selected,f)).join(' · ');
+          $('es-pareto').textContent = points.length===rows.length ?
+            'Pareto 非支配方案　'+frontier.map(p=>p.row.name).join('、')+'。僅依換線時間及準時交貨率判定，不代表整體最佳排程。' :
+            '圖表資料不足，暫停 Pareto 判定。';
+        }
+        function draw() {
+          const id = model.recommendations?.[pref.id];
+          const verified = rows.every(r=>metrics.every(f=>value(r,f)!==null) && r.kpis.違規數===0);
+          const rec = verified && id===pref.recommendation ? find(id) : null;
+          for (const b of $('es-cards').children) b.setAttribute('aria-pressed',String(b.dataset.pref===pref.id));
+          advice(rec);
+          scatter(rec);
+          table(rec);
+          refresh(rec,activate);
+          activate=false;
+        }
+        $('es-source').textContent = title+' · '+display(value(pref,fields[12]),'張')+'工單 · 五種企業理念';
+        $('es-hashes').innerHTML = ['experiment_id　'+model.experiment_id,
+          '檢核來源　outputs/curing/strategies/'+model.experiment_id+' · schedule.csv 經課程 check_schedule.py 核對 schedule_kpi.json',
+          '資料集 SHA-256　'+model.dataset,(event?'E02':'人工')+' 基準 SHA-256　'+model.baseline,
+          ...rows.map(r=>r.name+'班表 SHA-256　'+r.fingerprint)].map(t=>'<p>'+esc(t)+'</p>').join('');
+        redraw=draw;
+        $('es-toggle').onchange = e=>{
+          $('es-frontier')?.setAttribute('display',e.target.checked?'inline':'none');
+        };
+        $('es-chart').onkeydown = e=>{
+          if (e.key==='Enter' || e.key===' ') {
+            e.preventDefault();
+            const id=e.target.dataset.group;
+            e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+            $('es-chart').querySelector('[data-group="'+id+'"]')?.focus();
+          }
+        };
+        $('es-cards').innerHTML = rows.map(r=>`<button data-pref="${r.id}"><b>${esc(r.name)}</b>${esc(r.description)}<small>${esc(r.priority)}</small></button>`).join('');
+        const hashes = new Set(rows.map(r=>r.fingerprint));
+        $('es-same').textContent = [...hashes].map(h=>rows.filter(r=>r.fingerprint===h)).filter(g=>g.length>1)
+          .map(g=>g.map(r=>r.name).join('、')+' 本次排程結果相同。').join(' ');
+        for (const select of [base,view]) {
+          for (const r of rows) select.add(new Option(r.name,r.id));
+          select.value = pref.id;
+          select.oninput = draw;
+        }
+        $('es-cards').onclick = e=>{
+          const b=e.target.closest('[data-pref]');
+          if (b) { pref=find(b.dataset.pref); view.value=pref.id; draw(); }
+        };
+        $('es-follow').onclick = ()=>{ view.value=$('es-rec').dataset.choice; draw(); };
+        $('es-legend').onclick = e=>{
+          if (e.target.dataset.esPick) { view.value=e.target.dataset.esPick; draw(); $('es-legend').querySelector('[data-es-pick="'+view.value+'"]').focus({preventScroll:true}); }
+        };
+        $('es-chart').onclick = e=>{
+          const group=e.target.closest('[data-group]')?.dataset.group.split(',');
+          if (group) { view.value=group[(group.indexOf(view.value)+1)%group.length]; draw(); }
+        };
+        draw();
+      }
+      $('es-scenario').oninput=e=>initEnterprise(e.target.value==='E03'?DATA.enterpriseE03:DATA.enterprise,e.target.value,true);
+      initEnterprise(DATA.enterprise);
       goTo(state.step.id);
       markSection();
     })();

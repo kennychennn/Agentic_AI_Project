@@ -291,7 +291,251 @@ class ComparisonTest(unittest.TestCase):
         self.assertNotIn("目前檢視", r["vns"])
         self.assertIn("目前檢視", r["g"])
         self.assertIn("預錄", r["event"])
-        self.assertEqual(r["nav"], 7)
+        self.assertEqual(r["nav"], 8)
+
+
+    def test_30_strategy_switch_and_table(self):
+        r = self.view(action="""
+          record.rows={};
+          for(const b of document.querySelectorAll('[data-pref]')){
+            b.click();
+            record.rows[b.dataset.pref]=[q('#es-rec').dataset.choice,q('#es-view').value,
+              [...document.querySelectorAll('[data-strategy="'+b.dataset.pref+'"] strong')].map(e=>e.textContent)];
+          }
+          record.groups=count('#es-chart g[data-group]');
+          record.same=q('#es-same').textContent;
+          record.adopt=q('#es-rec').textContent;
+          click('[data-pref=cost_first]');record.cost=q('#es-rec').innerText;
+          input('#es-base','cost_first');record.equal=q('#es-rec').innerText;
+          for(let n=1;n<=10;n++) step('E'+String(n).padStart(2,'0'));
+          record.last=q('#es-view').value;
+        """)["record"]
+        run = self.docs.parent / 'outputs/curing/strategies/static_42_360'
+        saved = json.loads((run/'recommendations.json').read_text())['selected']
+        self.assertEqual(set(r['rows']), set(saved))
+        for key, (rec, view, values) in r['rows'].items():
+            self.assertEqual((rec, view), (saved[key], key))
+            self.assertEqual(len(values), 19)
+        self.assertEqual(r['groups'], 4)
+        self.assertIn('本次排程結果相同', r['same'])
+        self.assertNotIn('已採用', r['adopt'])
+        for text in ['減少', '下降', '個百分點', 'kg', '分鐘']:
+            self.assertIn(text, r['cost'])
+        self.assertIn('無差異', r['equal'])
+        self.assertEqual(r['last'], 'cost_first')
+
+    def test_31_strategy_invalid(self):
+        r = self.view("""
+          const row=M_FACTORY_DEMO.enterprise.strategies[0];
+          Object.assign(row.kpis,{工單數:0,延遲總時數:Infinity,換線總分鐘:NaN,換模次數:null,換側板次數:'',違規數:0});
+          delete row.kpis.未排產條數;
+        ""","""
+          record.text=q('#strategies').innerText;
+          record.empty=count('[data-strategy=vip_first] strong[data-empty]');
+        """)['record']
+        self.assertGreaterEqual(r['empty'], 6)
+        self.assertIn('目前無可用推薦結果', r['text'])
+        self.assertNotRegex(r['text'], 'NaN|Infinity|undefined')
+
+
+    def test_32_browser_source_geometry(self):
+        data = self.view(action="""
+          record.grid={};record.points={};record.span=innerWidth<=700?400:740;
+          for(const c of document.querySelectorAll('[data-strategy]')){
+            const key=c.parentElement.dataset.metric;
+            (record.grid[c.dataset.strategy]??={})[key]=c.querySelector('strong').innerText;
+          }
+          for(const c of document.querySelectorAll('[data-dot]')){
+            const m=c.parentElement.transform.baseVal.getItem(0).matrix;
+            record.points[c.dataset.dot]=[m.e,m.f,c.r.baseVal.value];
+          }
+          record.front=q('#es-pareto').textContent;
+          click('[data-pref=delivery_first]'); click('#es-follow');
+          record.follow=[q('#es-view').value,q('[data-pref][aria-pressed=true]').dataset.pref];
+          click('[data-es-pick=cost_first]');record.pick=q('#es-view').value;
+        """)['record']
+        self.assertEqual(data['follow'], ['balanced', 'delivery_first'])
+        self.assertEqual(data['pick'], 'cost_first')
+        run = self.docs.parent / 'outputs/curing/strategies/static_42_360'
+        source = json.loads((run/'comparison.json').read_text())
+        maximum = max(r['kpi']['首模報廢生胎重量kg_估計'] for r in source)
+        for item in source:
+            name = item['strategy']
+            values = data['grid'][name]
+            kpi = json.loads((run/name/'schedule_kpi.json').read_text())['KPI']
+            for key, expected in kpi.items():
+                text = values[key].replace(',', '')
+                actual = float(text[:-1])/100 if text.endswith('%') else float(text.split()[0])
+                self.assertAlmostEqual(actual, expected, msg=name+key)
+            for key in ('modified_count', 'imminent_count'):
+                self.assertEqual(values[key], str(item[key])+' 張')
+            x, y, radius = data['points'][name]
+            self.assertAlmostEqual(x, 46+data['span']*kpi['換線總分鐘']/25000, places=4)
+            self.assertAlmostEqual(y, 256-200*(kpi['準時率']-.6)/.4, places=4)
+            self.assertAlmostEqual((radius/11)**2, kpi['首模報廢生胎重量kg_估計']/maximum, places=5)
+        for label in ['VIP 優先','交期優先','平衡策略','成本優先','穩定優先']:
+            self.assertIn(label, data['front'])
+
+    def test_33_dominance_and_missing_recommendations(self):
+        r = self.view("""
+          const model=M_FACTORY_DEMO.enterprise;
+          delete model.recommendations;
+          model.strategies[0].kpis.準時率=0;
+        ""","""
+          record.front=q('#es-pareto').textContent;
+          record.none=q('#es-rec').textContent;
+          record.zero=q('[data-metric=準時率] [data-strategy=vip_first] strong').textContent;
+        """)['record']
+        self.assertNotIn('VIP 優先', r['front'])
+        self.assertIn('平衡策略', r['front'])
+        self.assertEqual(r['zero'], '0.00%')
+        self.assertIn('目前無可用推薦結果', r['none'])
+
+    def test_34_mixed_experiment(self):
+        r = self.view("M_FACTORY_DEMO.enterprise.strategies[0].dataset='other'",
+                      "record.stop=q('#es-body').textContent;record.n=count('[data-dot]')")['record']
+        self.assertIn('停止比較', r['stop'])
+        self.assertEqual(r['n'], 0)
+
+
+    def test_36_review_summary(self):
+        r = self.view(action="""
+          record.same=q('#es-rec').innerText;
+          click('[data-pref=vip_first]');
+          record.shared=q('#es-rec').innerText;
+          record.neutral=count('#es-rec .es-good,#es-rec .es-bad');
+          click('#es-other');record.other=q('#es-view').value;
+          click('[data-pref=delivery_first]');record.title=q('#es-heading').textContent;
+          record.rec=q('#es-rec').dataset.choice;
+          record.cards=count('.es-stat');
+          click('[data-pref=cost_first]');record.cost=q('#es-rec').innerText;
+        """)['record']
+        self.assertIn('與比較基準相同', r['same'])
+        self.assertIn('相同的排程結果', r['shared'])
+        self.assertEqual(r['neutral'], 0)
+        self.assertNotIn(r['other'], ['vip_first', 'balanced'])
+        self.assertEqual(r['rec'], 'balanced')
+        self.assertEqual(r['title'], '檢視交期優先 · 比較基準為平衡策略')
+        self.assertEqual(r['cards'], 4)
+        self.assertIn('23.48 個百分點', r['cost'])
+        self.assertIn(f'{(22545-10365)/22545:.2%}', r['cost'])
+
+    def test_37_review_pixels(self):
+        rows = self.view(action="""
+          record.bars=[...document.querySelectorAll('#es-table tbody tr')].slice(0,7).map(tr=>
+            [...tr.querySelectorAll('td[data-strategy]')].map(c=>[
+              c.querySelector('strong').innerText,c.getBoundingClientRect().width,
+              c.querySelector('i').getBoundingClientRect().width]));
+        """)['record']['bars']
+        self.assertEqual(len(rows), 7)
+        for row in rows:
+            self.assertEqual(len(row), 5)
+            for label, width, pixels in row:
+                self.assertGreater(pixels, 0)
+                self.assertAlmostEqual(width, row[0][1], delta=1)
+                for other, _, length in row:
+                    if label == other:
+                        self.assertAlmostEqual(pixels, length, delta=1)
+
+    def test_38_review_frontier(self):
+        r = self.view(action="""
+          const line=q('#es-frontier');
+          record.points=[...line.points].map(p=>[p.x,p.y]);
+          record.groups=[...document.querySelectorAll('[data-group]')].map(g=>{
+            const m=g.transform.baseVal.getItem(0).matrix;return [m.e,m.f]
+          }).sort((a,b)=>a[0]-b[0]);
+          click('#es-toggle');record.hidden=getComputedStyle(line).display;
+          click('#es-toggle');record.visible=getComputedStyle(line).display;
+        """)['record']
+        self.assertEqual(len(r['points']), 4)
+        self.assertEqual(r['points'], r['groups'])
+        self.assertEqual(r['hidden'], 'none')
+        self.assertNotEqual(r['visible'], 'none')
+
+    def test_39_review_zero_reference(self):
+        v = self.view("M_FACTORY_DEMO.enterprise.strategies.find(r=>r.id==='balanced').kpis.換線總分鐘=0",
+                      "click('[data-pref=cost_first]');record.card=q('.es-stat').innerText")['record']['card']
+        self.assertIn('10,365', v)
+        self.assertNotRegex(v, 'Infinity|NaN|%')
+
+
+    def test_42_strategy_workspace(self):
+        r = self.view(action="""
+          click('[data-pref=cost_first]');click('#es-gantt');
+          record.initial=q('#ganttSub').innerText;
+          input('#es-scenario','E03');
+          record.event=q('#es-event').innerText;
+          record.title=q('#ganttSub').innerText;
+          record.draft=q('#draftTitle').innerText;
+          input('#show','urgent');record.order=q('#orderTable').innerText;
+          click('#es-home');record.home=q('#ganttSub').innerText;
+        """)['record']
+        self.assertIn('成本優先', r['initial'])
+        self.assertIn('E03', r['title'])
+        self.assertIn('規則', r['draft'])
+        for key in ('event', 'order'):
+            self.assertIn('WO2612R002', r[key])
+        self.assertIn('VNS', r['home'])
+
+    def test_43_strategy_decisions(self):
+        r = self.view(action="""
+          click('[data-pref=delivery_first]'); click('#es-adopt');
+          record.warning=q('#es-facts').innerText;
+          click('#es-cancel');record.cancel=q('#es-saved').disabled;
+          click('#es-adopt');input('#es-reason','測試');click('#es-confirm');
+          record.saved=q('#es-status').innerText;
+          input('#es-scenario','E03');record.separate=q('#es-saved').disabled;
+          input('#es-scenario','START');record.back=q('#es-status').innerText;
+          click('#es-undo');record.undo=q('#es-saved').disabled;
+        """)['record']
+        self.assertIn('不同', r['warning'])
+        self.assertTrue(r['cancel'] and r['undo'] and r['separate'])
+        for key in ('saved','back'):
+            self.assertIn('交期優先', r[key])
+
+    def test_44_invalid_strategy(self):
+        for mutation in ('r.kpis.違規數=1', 'delete M_FACTORY_DEMO.plans[r.plan]', 'r.fingerprint="bad"'):
+            with self.subTest(mutation):
+                self.assertTrue(self.view("const r=M_FACTORY_DEMO.enterprise.strategies.at(-1);"+mutation,
+                    "record.lock=q('#es-adopt').disabled && q('#es-download').disabled")['record']['lock'])
+
+    def test_45_event_table(self):
+        grid = self.view(action="""
+          input('#es-scenario','E03');record.grid={};
+          for(const cell of document.querySelectorAll('[data-strategy]')){
+            (record.grid[cell.dataset.strategy]??={})[cell.parentElement.dataset.metric]=cell.querySelector('strong').innerText;
+          }
+        """)['record']['grid']
+        run = self.docs.parent/'outputs/curing/strategies/E03_45_120'
+        self.assertEqual(len(grid), 5)
+        for name, values in grid.items():
+            kpi = json.loads((run/name/'schedule_kpi.json').read_text())['KPI']
+            self.assertEqual(len(kpi), 17)
+            for key, expected in kpi.items():
+                text = values[key].replace(',', '')
+                actual = float(text[:-1])/100 if text.endswith('%') else float(text.split()[0])
+                self.assertAlmostEqual(actual, expected, msg=name+key)
+
+
+    def test_46_storage_denied_and_filters(self):
+        r = self.view("""
+          Object.defineProperty(window,'localStorage',{get(){throw new Error('denied')}});
+        ""","""
+          input('#es-scenario','E03');click('[data-pref=vip_first]');
+          click('#es-adopt');click('#es-confirm');
+          record.saved=q('#es-status').textContent;
+          input('#show','recent');record.recent=count('#orderTable tbody tr');
+          input('#show','moved');record.moved=count('#orderTable tbody tr');
+          input('#grade','A');input('#show','urgent');click('[data-pick]');
+          click('#es-focus');record.bars=count('#gantt .bar.picked');
+          input('#es-scenario','START');record.fresh=q('#es-saved').disabled;
+        """)['record']
+        self.assertIn('僅本次頁面有效', r['saved'])
+        self.assertTrue(r['fresh'])
+        preview = json.loads((self.docs.parent/'outputs/curing/strategies/E03_45_120/vip_first/preview.json').read_text())
+        self.assertEqual(r['recent'], preview['imminent_count'])
+        self.assertEqual(r['moved'], preview['modified_count'])
+        self.assertGreater(r['bars'], 0)
 
 
 if __name__ == "__main__":
