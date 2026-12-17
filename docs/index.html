@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c2d">
   <meta name="description" content="輪胎硫化智慧排程 AI 助理展示介面。">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <title>M Factory｜智慧排程中樞</title>
   <style>
     :root {
@@ -362,6 +363,35 @@
     #es-actions .button,#es-files .button { white-space:normal; }
     #orders .tools { flex-wrap:wrap; }
     .es-tools button:disabled { opacity:.52; cursor:not-allowed; }
+    #bc { margin:24px 0; border-block:1px solid var(--line); padding:22px 0; font-variant-numeric:tabular-nums; }
+    #bc-controls,#bc-result { background:#f3f7fc; padding:16px; border-radius:10px; margin:12px 0; }
+    .bc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    .bc-line { display:flex; align-items:center; gap:8px; margin-top:6px; }
+    #bc input { accent-color:#235dcc; }
+    #bc input[type=range] { flex:1; min-width:0; width:100%; }
+    #bc input[type=number] { width:92px; border:1px solid #b7c7dd; padding:8px; border-radius:6px; font-weight:650; }
+    #bc [aria-invalid=true] { outline:2px solid #b83a42; }
+    #bc [data-limit][aria-pressed=true] { background:#204fa4; color:white; }
+    #bc-result { border-left:4px solid #285fc2; }
+    #bc-result strong { display:block; font-size:21px; color:#123569; }
+    .bc-winner { background:white; padding:12px; border:1px solid var(--line); border-radius:8px; margin-top:9px; }
+    .bc-winner .button { margin-top:6px; }
+    .bc-scroll { overflow:auto; margin:10px 0; }
+    #bc th,#bc td { padding:9px; white-space:nowrap; }
+    #bc td:last-child { white-space:normal; min-width:165px; }
+    #bc th:first-child,#bc td:first-child { position:sticky; left:0; background:#f1f5fb; z-index:1; }
+    #bc-analysis { margin-top:22px; }
+    #bc-chart svg { width:100%; display:block; }
+    #bc-chart [tabindex]:focus { outline:2px solid #285fc2; outline-offset:1px; }
+    #bc-tip { background:#edf4ff; padding:10px; border-radius:7px; margin:6px 0; color:#153e7d; }
+    #bc-bands [aria-current] td { background:#e6f0ff; }
+    #bc-bands button { color:#164d9d; }
+    @media(max-width:850px) {
+      .bc-grid { grid-template-columns:1fr; gap:12px; }
+      #bc-controls,#bc-result { padding:10px; }
+      #bc .es-tools { gap:6px; }
+      #bc .button { padding:8px; }
+    }
   </style>
 </head>
 <body>
@@ -457,6 +487,58 @@
             <div><button class="button" id="es-cancel">取消</button>
               <button class="button primary" id="es-confirm">確認採用</button></div>
           </dialog>
+          <section id="bc" aria-labelledby="bc-title">
+            <h3 id="bc-title">企業營運限制與敏感度分析</h3>
+            <p>在滿足交期要求的候選班表中，尋找換線時間最低的方案。</p>
+            <form id="bc-controls">
+              <div class="bc-grid">
+                <div>
+                  <label for="bc-overall">最低整體準時交貨率</label>
+                  <div class="bc-line">
+                    <input type="range" id="bc-overall-range" aria-label="調整整體門檻" min="0" max="100" step="0.01" value="95">
+                    <input type="number" id="bc-overall" min="0" max="100" step="0.01" value="95.00" inputmode="decimal"> %
+                  </div>
+                </div>
+                <div>
+                  <label><input type="checkbox" id="bc-vip"> 啟用最低 A 級準時交貨率</label>
+                  <div class="bc-line">
+                    <input type="range" id="bc-a-range" aria-label="調整 A 級門檻" min="0" max="100" step="0.01" value="85" disabled>
+                    <input type="number" id="bc-a" aria-label="最低 A 級準時交貨率" min="0" max="100" step="0.01" value="85.00" inputmode="decimal" disabled> %
+                  </div>
+                </div>
+              </div>
+              <div class="es-tools">
+                <button type="button" class="button" data-limit="80">寬鬆交期 80%</button>
+                <button type="button" class="button" data-limit="95">一般交期 95%</button>
+                <button type="button" class="button" data-limit="97">嚴格交期 97%</button>
+                <button type="button" class="button" data-limit="98">高準時要求 98%</button>
+                <button type="button" class="button" id="bc-reset">重設條件</button>
+              </div>
+              <label><input type="checkbox" id="bc-full" checked> 要求未排產數量為零</label>
+              <small>固定要求通過資料驗證且排程零違規。門檻為展示試算值，並非正式政策。門檻判定使用未四捨五入的實際比例。</small>
+            </form>
+            <div id="bc-error" role="alert" class="es-bad"></div>
+            <div id="bc-output">
+              <div id="bc-result" aria-live="polite"></div>
+              <p id="bc-status"></p>
+              <h3>候選資格比較</h3>
+              <div class="bc-scroll" tabindex="0"><table aria-label="候選資格比較">
+                <thead><tr><th>策略</th><th>整體準時率</th><th>A 級準時率</th><th>換線分鐘</th><th>耗損 kg</th><th>違規數</th><th>未排產條數</th><th>資格</th><th>排除原因</th></tr></thead>
+                <tbody id="bc-rows"></tbody></table></div>
+              <small>比例下方為準時張數／全部張數。換線時間、換模次數與首模估計耗損為成本代理指標，未換算金額。</small>
+              <div id="bc-analysis">
+                <h3>最低準時率與換線時間敏感度分析</h3>
+                <p id="bc-fixed"></p>
+                <label><input type="checkbox" id="bc-zoom"> 放大 90～100% 區間</label>
+                <div id="bc-chart"></div>
+                <div id="bc-tip" aria-live="polite"></div>
+                <small>虛線表示目前門檻，灰底表示沒有符合方案。表中兩端均包含，步距 0.01 個百分點。移入或按 Tab 查看各段，點選區間可試算該段起點。</small>
+                <div class="bc-scroll" tabindex="0"><table aria-label="完整門檻區間">
+                  <thead><tr><th>整體門檻（含兩端）</th><th>最低換線時間</th><th>對應策略</th></tr></thead>
+                  <tbody id="bc-bands"></tbody></table></div>
+              </div>
+            </div>
+          </section>
           <p id="es-same"></p>
           <h3>交期與生產效率取捨</h3>
           <p>越靠左上方，代表以較少換線時間達到較高準時率。圓點越小，代表首模估計耗損越低。</p>
@@ -1261,6 +1343,211 @@
           return usable(row) && saved.experiment_id===model.experiment_id && saved.event_id===model.event_id &&
             saved.schedule_fingerprint===row.fingerprint ? row : null;
         }
+        // 門檻與排名獨立。只從當前情境的工單建立精確計數。
+        function basis(text) {
+          const match = /^([0-9]{1,3})(?:\.([0-9]{1,2}))?$/.exec(text);
+          if (!match) return null;
+          const bp = Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0'));
+          return bp<=10000 ? bp : null;
+        }
+        const percent = bp => (bp/100).toFixed(2)+'%';
+        const qualifies = (rate,bp) => rate.total>0 && rate.on*10000>=bp*rate.total;
+        const ceiling = rate => Math.floor(rate.on*10000/rate.total);
+        function ratio(orders) {
+          const on=orders.filter(o=>o.status==='準時').length;
+          return {on,total:orders.length};
+        }
+        function ratioText(r) {
+          return r.total ? `${(100*r.on/r.total).toFixed(5)}% <small>${r.on}/${r.total}</small>` : '不適用';
+        }
+        function candidate(row) {
+          const p=plans[row.plan], orders=p?.orders || [], k=row.kpis || {};
+          const all=ratio(orders), a=ratio(orders.filter(o=>o.level==='A'));
+          // 保存比例只供核對檢核器四位小數的輸出，不參與資格判斷。
+          const agrees=(r,n)=>valid(n) && n>=0 && n<=1 && Math.abs(r.on/r.total-n)<=0.000050000001;
+          const complete = !!p && p.byNo.size===all.total && all.total>0 &&
+            all.total===k.工單數 && all.on===k.準時工單數 && row.a_count===a.total &&
+            agrees(all,k.準時率) && (!a.total || agrees(a,k.A級工單準時率)) &&
+            orders.every(o=>['準時','延遲','未排完'].includes(o.status) && o.planned<=o.qty &&
+              (o.status==='未排完')===(o.planned<o.qty)) &&
+            orders.filter(o=>o.status==='延遲').length===k.延遲工單數 &&
+            orders.filter(o=>o.planned<o.qty).length===k.未排完工單數 &&
+            orders.reduce((n,o)=>n+o.qty-o.planned,0)===k.未排產條數 &&
+            row.source==='strategies/'+model.experiment_id+'/'+row.id+'/schedule' &&
+            Number.isSafeInteger(k.違規數) && k.違規數>=0 &&
+            (k.違規數>0 || usable(row));
+          return {row,all,a,complete,minutes:value(row,main[3]),kg:value(row,main[4]),
+            errors:value(row,fields[3]),missing:value(row,fields[5])};
+        }
+        const candidates=rows.map(candidate);
+        const lowest = list => list.filter(c=>c.minutes===Math.min(...list.map(x=>x.minutes)));
+        function groups(list) {
+          const map=new Map();
+          for (const c of list) {
+            const key=c.row.fingerprint;
+            if (!map.has(key)) map.set(key,[]);
+            map.get(key).push(c);
+          }
+          return [...map.values()];
+        }
+        const names = group => group.map(c=>esc(c.row.name)).join('、')+(group.length>1?'（共用班表）':'');
+        function gap(rate,bp,label) {
+          const diff=(bp*rate.total-rate.on*10000)/(100*rate.total);
+          return label+'低於門檻 '+String(+diff.toFixed(5))+' 個百分點';
+        }
+        function assess(c,overall,vip,full) {
+          const reasons=[];
+          const unknown=!c.complete || (vip!==null && !c.a.total);
+          if (!c.complete) reasons.push('資料缺失或工單與 KPI 不一致');
+          if (c.errors>0) reasons.push('違規 '+num(c.errors)+' 項');
+          if (full && c.missing>0) reasons.push('未排產 '+num(c.missing)+' 條');
+          const legal=c.complete && c.errors===0 && (!full || c.missing===0);
+          const meets=qualifies(c.all,overall);
+          const important=vip===null || qualifies(c.a,vip);
+          if (c.complete && !meets) reasons.push(gap(c.all,overall,'整體'));
+          if (vip!==null && !c.a.total) reasons.push('無 A 級工單，無法判定');
+          else if (c.complete && !important) reasons.push(gap(c.a,vip,'A 級'));
+          return {...c,unknown,legal,meets,important,reasons,pass:legal && meets && important};
+        }
+        // 每個候選只會在最後可行基點加一時退出。相鄰且最低方案相同的區段合併。
+        function intervals(pool) {
+          const ends=[...new Set([...pool.map(c=>ceiling(c.all)),10000])].sort((a,b)=>a-b);
+          const bands=[];
+          let start=0;
+          for (const end of ends) {
+            const winners=lowest(pool.filter(c=>qualifies(c.all,end)));
+            const key=winners.map(c=>c.row.id).join(',');
+            if (bands.at(-1)?.key===key) bands.at(-1).end=end;
+            else bands.push({start,end,key,minutes:winners[0]?.minutes,winners});
+            start=end+1;
+          }
+          return bands;
+        }
+        function stairs(pool,bp) {
+          const bands=intervals(pool);
+          const info=b=>groups(b.winners).map(names).join('；') || '無符合方案';
+          const range=b=>percent(b.start)+' ～ '+percent(b.end);
+          const time=b=>valid(b.minutes)?num(b.minutes)+' 分鐘':'—';
+          const describeBand=b=>range(b)+' ｜ '+time(b)+' ｜ '+info(b);
+          const current=bands.find(b=>b.end>=bp);
+          $('bc-bands').innerHTML=bands.map(b=>`<tr data-end="${b.end}" data-minutes="${b.minutes??''}" ${b===current?'aria-current="true"':''}>
+            <td><button class="button" data-start="${b.start}">${range(b)}</button></td><td>${time(b)}</td><td>${info(b)}</td></tr>`).join('');
+          const zoom=$('bc-zoom');
+          if (bp<9000) zoom.checked=false;
+          zoom.disabled=bp<9000;
+          const min=zoom.checked?9000:0;
+          const width=compact.matches?380:780, left=68, right=width-28;
+          const top=40, bottom=225;
+          const max=Math.max(1,Math.ceil(Math.max(0,...pool.map(c=>c.minutes))/4000))*4000;
+          const x=n=>left+(n-min)/(10000-min)*(right-left);
+          const y=n=>bottom-n/max*(bottom-top);
+          const ticks=[0,.25,.5,.75,1].map(t=>`<path d="M${left} ${y(max*t)}H${right}" stroke="#dbe3f0"/>
+            <text x="${left-8}" y="${y(max*t)+5}" text-anchor="end">${num(max*t)}</text>
+            <text x="${x(min+t*(10000-min))}" y="248" text-anchor="middle">${(min+t*(10000-min))/100}%</text>`).join('');
+          const segments=bands.map((b,i)=>{
+            if (b.end<min) return '';
+            const l=x(Math.max(min,b.start)), r=x(Math.min(b.end+1,10000));
+            const next=bands[i+1];
+            const line=valid(b.minutes) ?
+              `<path class="bc-step" d="M${l} ${y(b.minutes)}H${r}${valid(next?.minutes)?'V'+y(next.minutes):''}" fill="none" stroke="#215bbd" stroke-width="3"/>
+              <circle cx="${x(b.end)}" cy="${y(b.minutes)}" r="3" fill="#153b7a"/>` : '';
+            return `<g tabindex="0" data-band="${i}" aria-label="${describeBand(b)}">
+              <rect x="${l}" y="${top}" width="${Math.max(.1,r-l)}" height="${bottom-top}" fill="${valid(b.minutes)?'transparent':'#dbe1e9'}"/>
+              ${line}</g>`;
+          }).join('');
+          const labelX=Math.max(185,Math.min(right-28,x(bp)));
+          $('bc-chart').innerHTML=`<svg viewBox="0 0 ${width} 280" font-size="14" fill="#203b59" aria-label="門檻階梯圖，下方提供完整區間表">
+            <text x="3" y="18">換線時間（分鐘）</text>${ticks}${segments}
+            <g pointer-events="none"><path d="M${x(bp)} 29V${bottom}" stroke="#142e58" stroke-width="2" stroke-dasharray="5 4"/>
+            <text x="${labelX}" y="28" text-anchor="middle">${percent(bp)}</text></g>
+            <text x="${width/2}" y="273" text-anchor="middle">最低整體準時交貨率</text></svg>`;
+          const hint=b=>{ $('bc-tip').innerHTML=describeBand(b); };
+          hint(current);
+          for (const g of $('bc-chart').querySelectorAll('[data-band]')) {
+            g.onmouseenter=g.onfocus=()=>hint(bands[g.dataset.band]);
+            g.onmouseleave=g.onblur=()=>hint(current);
+          }
+        }
+        function analyze() {
+          const enabled=$('bc-vip').checked, full=$('bc-full').checked;
+          const overall=basis($('bc-overall').value), vip=enabled?basis($('bc-a').value):null;
+          const invalid=overall===null || (enabled && vip===null);
+          $('bc-overall').setAttribute('aria-invalid',String(overall===null));
+          $('bc-a').setAttribute('aria-invalid',String(enabled && vip===null));
+          for (const b of $('bc-controls').querySelectorAll('[data-limit]'))
+            b.setAttribute('aria-pressed',String(overall===Number(b.dataset.limit)*100));
+          $('bc-output').hidden=invalid;
+          $('bc-error').textContent=invalid?'請輸入 0 至 100 的數值，最多兩位小數。':'';
+          if (invalid) {
+            for (const id of ['bc-result','bc-status','bc-rows','bc-chart','bc-bands','bc-tip']) $(id).replaceChildren();
+            return;
+          }
+          const assessed=candidates.map(c=>assess(c,overall,vip,full));
+          const pool=assessed.filter(c=>c.legal && c.important);
+          const passed=pool.filter(c=>c.meets), winners=lowest(passed);
+          const fixed='A 級門檻'+(enabled?' '+percent(vip):'關閉')+' · 零違規 · '+(full?'要求零未排產':'允許未排產');
+          const maximum=(list,key)=>list.length ? percent(Math.max(...list.map(c=>ceiling(c[key])))) : '沒有合格基礎班表';
+          const cards=groups(winners).map(group=>{
+            const c=group[0];
+            return `<div class="bc-winner"><b>${names(group)}</b>
+              <div>整體 ${(100*c.all.on/c.all.total).toFixed(5)}% · A 級 ${c.a.total?(100*c.a.on/c.a.total).toFixed(5)+'%':'不適用'}</div>
+              <div>首模估計耗損 ${num(c.kg)} kg · 累計延遲 ${num(c.row.kpis.延遲總時數)} 小時</div>
+              ${group.map(v=>`<button type="button" class="button" data-winner="${v.row.id}">檢視此候選方案 · ${esc(v.row.name)}</button>`).join(' ')}
+            </div>`;
+          }).join('');
+          const shortages=full ? [] : assessed.filter(c=>c.missing>0)
+            .map(c=>esc(c.row.name)+' '+num(c.missing)+' 條');
+          $('bc-result').innerHTML=`<small>${title} · 整體門檻 ${percent(overall)} · ${fixed}</small>
+            <b>合格策略 ${passed.length} / ${rows.length}　不同班表 ${groups(passed).length} 份</b>
+            ${shortages.length ? `<p class="es-bad">未排產風險（所有候選） · ${shortages.join('、')}。採用前請確認缺量及交付能力。</p>` : ''}
+            ${winners.length ? `<strong>最低換線時間 ${num(winners[0].minutes)} 分鐘</strong>符合目前限制且換線時間最低的候選方案${cards}` :
+              `<strong>目前沒有符合全部限制的候選班表。</strong>
+              固定其他限制，可設定的最高整體門檻為 ${maximum(pool,'all')}。
+              ${enabled?'固定整體及其他限制，可設定的最高 A 級門檻為 '+maximum(assessed.filter(c=>c.legal && c.meets && c.a.total),'a')+'。':''}`}`;
+          const recommended=assessed.find(c=>c.row.id===$('es-rec').dataset.choice);
+          $('bc-status').textContent='主管偏好 '+pref.name+' ｜ 原推薦 '+(recommended?recommended.row.name+'（'+
+            (recommended.pass?'符合':recommended.unknown?'資料不足，未確認符合':'未符合')+'本次限制）':'不可用')+
+            ' ｜ 檢視 '+find(view.value).name+' ｜ 模擬採用 '+(adopted()?.name || '尚未採用')+'。僅篩選既有候選，不會改動推薦或自動採用。';
+          const amount=n=>n===null?'—':num(n);
+          $('bc-rows').innerHTML=assessed.map(c=>`<tr data-candidate="${c.row.id}" data-pass="${c.pass}" data-health="${c.unknown?'missing':'known'}">
+            <td>${esc(c.row.name)}</td><td>${ratioText(c.all)}</td><td>${ratioText(c.a)}</td>
+            <td>${amount(c.minutes)}</td><td>${amount(c.kg)}</td><td>${amount(c.errors)}</td><td>${amount(c.missing)}</td>
+            <td class="${c.unknown?'es-note':c.pass?'es-good':'es-bad'}">${c.unknown?'— 資料不足':c.pass?'✓ 符合':'✕ 未符合'}</td>
+            <td>${c.reasons.join('、') || '—'}</td></tr>`).join('');
+          $('bc-fixed').textContent='固定條件：'+fixed+'。'+(pool.length?'僅改變整體門檻，藍線代表該段最低換線時間。':'固定條件已排除所有候選，請查看資格表。');
+          stairs(pool,overall);
+        }
+        function setLimit(bp) {
+          $('bc-overall').value=(bp/100).toFixed(2);
+          $('bc-overall-range').value=$('bc-overall').value;
+          analyze();
+        }
+        $('bc-controls').onsubmit=e=>e.preventDefault();
+        for (const control of $('bc-controls').querySelectorAll('input')) control.oninput=e=>{
+          const el=e.target;
+          const slider=el.id.endsWith('-range');
+          if (slider) $(el.id.slice(0,-6)).value=el.value;
+          else if (el.type==='number' && basis(el.value)!==null) $(el.id+'-range').value=el.value;
+          $('bc-a').disabled=$('bc-a-range').disabled=!$('bc-vip').checked;
+          analyze();
+        };
+        $('bc-reset').onclick=()=>{
+          $('bc-controls').reset();
+          $('bc-a').disabled=$('bc-a-range').disabled=true;
+          $('bc-zoom').checked=false;
+          analyze();
+        };
+        $('bc-zoom').oninput=analyze;
+        $('bc-controls').onclick=e=>{ if (e.target.dataset.limit) setLimit(Number(e.target.dataset.limit)*100); };
+        $('bc-bands').onclick=e=>{ if (e.target.dataset.start) setLimit(Number(e.target.dataset.start)); };
+        $('bc-result').onclick=e=>{
+          const id=e.target.dataset.winner;
+          if (!id) return;
+          view.value=id;
+          activate=true;
+          draw();
+          $('es-rec').scrollIntoView({block:'start'});
+        };
         function eventFacts(row,p) {
           const o = p.byNo.get(step.target);
           const before = prior.kpi.A級工單準時率, after = row.kpis.A級工單準時率;
@@ -1288,6 +1575,7 @@
             for (const no of row.modified) changes[no]=[row.imminent.includes(no)?'近期異動':'既有異動',true];
             for (const no of row.added) changes[no]=['新增急單',false];
           }
+          analyze();
           const next={plan:p,step,label,changes,prior,row};
           if (activate || (workspace && (workspace.row!==row || workspace.plan!==p))) syncWorkspace(next);
           for (const [id,anchor] of [['es-gantt','schedule'],['es-orders','orders']]) {

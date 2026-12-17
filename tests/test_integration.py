@@ -538,5 +538,153 @@ class ComparisonTest(unittest.TestCase):
         self.assertGreater(r['bars'], 0)
 
 
+    def test_50_thresholds_from_orders(self):
+        import csv
+        for event, folder in [('START', 'static_42_360'), ('E03', 'E03_45_120')]:
+            with self.subTest(event):
+                data = self.view(action="""
+                  input('#es-scenario','""" + event + """');
+                  record.trials=[];
+                  for(const vip of [false,true]){
+                    if(vip) click('#bc-vip');
+                    for(const bp of [0,7434,7435,7887,7888,8000,9300,9310,9311,9500,9565,9566,
+                                     9600,9655,9656,9700,9739,9740,9750,9782,9783,9800,10000]){
+                      input('#bc-overall',(bp/100).toFixed(2));
+                      record.trials.push([vip,bp,[...document.querySelectorAll('[data-pass=true]')].map(e=>e.dataset.candidate),
+                        [...document.querySelectorAll('[data-winner]')].map(e=>e.dataset.winner),
+                        q('#bc-result').innerText]);
+                    }
+                  }
+                """)['record']
+                run = self.docs.parent/'outputs/curing/strategies'/folder
+                limits = {}
+                for f in run.glob('*/schedule_orders.csv'):
+                    with f.open(encoding='utf-8-sig') as file:
+                        orders = list(csv.DictReader(file))
+                    a = [o for o in orders if o['優先等級']=='A']
+                    k = json.loads((f.parent/'schedule_kpi.json').read_text())['KPI']
+                    limits[f.parent.name] = (
+                        sum(o['狀態']=='準時' for o in orders)*10000//len(orders),
+                        sum(o['狀態']=='準時' for o in a)*10000//len(a), k['換線總分鐘'])
+                self.assertEqual(len(limits), 5)
+                previous = {}
+                for vip,bp,passed,winners,text in data['trials']:
+                    ok = {n:t for n,(all_bp,a_bp,t) in limits.items() if all_bp>=bp and (not vip or a_bp>=8500)}
+                    best = min(ok.values(),default=float('inf'))
+                    self.assertEqual(set(passed),set(ok))
+                    self.assertEqual(set(winners),{n for n,t in ok.items() if t==best})
+                    if vip in previous:
+                        names, minimum = previous[vip]
+                        self.assertTrue(set(passed)<=names)
+                        self.assertGreaterEqual(best,minimum)
+                    previous[vip] = set(passed),best
+                    if ok:
+                        self.assertIn(f'{best:,.0f}',text)
+                    else:
+                        self.assertIn('目前沒有符合全部限制的候選班表。',text)
+
+    def test_51_invalid_limits(self):
+        r = self.view(action="""
+          record.bad=[];
+          for(const v of ['',' ','abc','-1','100.01','95.001','NaN','Infinity','1e1']){
+            input('#bc-overall',v);
+            record.bad.push([count('[data-winner]'),q('#bc-error').textContent]);
+          }
+          click('#bc-reset');record.reset=q('#bc-overall').value;
+          click('#bc-vip');input('#bc-a','');record.empty=count('[data-winner]');
+        """)['record']
+        self.assertTrue(all(n==0 and error for n,error in r['bad']))
+        self.assertEqual(float(r['reset']),95)
+        self.assertEqual(r['empty'],0)
+
+    def test_52_limits_independent(self):
+        r = self.view(action="""
+          click('#es-adopt');click('#es-confirm');click('#es-gantt');
+          const snapshot=()=>[q('#es-rec').dataset.choice,q('#es-view').value,q('#es-status').textContent,
+              q('#ganttSub').innerText,q('#orderTable').textContent.length];
+          record.before=snapshot();click('[data-limit="98"]');record.after=snapshot();
+          record.warning=q('#bc-status').innerText;
+          click('#bc-reset');click('[data-winner=stability_first]');record.view=snapshot();
+          input('#es-scenario','E03');click('#bc-vip');record.none=count('[data-winner]');
+          input('#es-scenario','START');record.back=q('#bc-result').innerText;
+        """)['record']
+        self.assertEqual(r['before'],r['after'])
+        self.assertIn('未符合',r['warning'])
+        self.assertEqual(r['view'][0:2],['balanced','stability_first'])
+        self.assertEqual(r['view'][2],r['before'][2])
+        self.assertIn('穩定優先',r['view'][3])
+        self.assertEqual(r['none'],0)
+        self.assertIn('19,575',r['back'])
+
+    def test_53_limit_data_guard(self):
+        r = self.view("""
+          const rows=M_FACTORY_DEMO.enterprise.strategies;
+          rows[0].kpis.工單數=0;delete rows[1].kpis.準時工單數;
+          rows[2].kpis.換線總分鐘=Infinity;rows[3].a_count=0;rows[4].kpis.準時工單數--;
+        ""","""click('#bc-vip');record.total=count('[data-pass=true]');
+          record.missing=count('[data-health=missing]');record.text=q('#bc').innerText;""")['record']
+        self.assertEqual((r['total'],r['missing']),(0,5))
+        self.assertNotRegex(r['text'],'NaN|Infinity|undefined')
+
+    def test_54_staircase(self):
+        r = self.view(action="""
+          const bands=()=>[...document.querySelectorAll('#bc-bands [data-end]')].map(e=>[+e.dataset.end,e.dataset.minutes]);
+          record.initial=bands();record.share=q('#bc-bands').innerText;
+          input('#es-scenario','E03');record.event=bands();click('#bc-vip');record.vip=bands();
+          input('#bc-a','100');record.empty=bands();record.lines=count('#bc-chart .bc-step');
+        """)['record']
+        self.assertEqual(r['initial'],[[7434,'10365'],[9565,'19575'],[9739,'20070'],[9782,'22545'],[10000,'']])
+        self.assertIn('共用班表',r['share'])
+        self.assertEqual(r['event'],[[7887,'12000'],[9655,'20730'],[10000,'']])
+        self.assertEqual(r['vip'],[[9310,'21465'],[10000,'']])
+        self.assertEqual(r['empty'],[[10000,'']])
+        self.assertEqual(r['lines'],0)
+
+
+    def test_55_distinct_ties_and_favicon(self):
+        r = self.view("""
+          const m=M_FACTORY_DEMO.enterprise.strategies;
+          const delivery=m.find(x=>x.id==='delivery_first');
+          const stable=m.find(x=>x.id==='stability_first');
+          delivery.kpis.換線總分鐘=M_FACTORY_DEMO.plans[delivery.plan].kpi.換線總分鐘=stable.kpis.換線總分鐘;
+        ""","""
+          record.names=[...document.querySelectorAll('[data-winner]')].map(e=>e.dataset.winner);
+          record.groups=count('.bc-winner');
+          record.icons=count('link[rel=icon]');
+          record.icon=q('head link[rel=icon]').getAttribute('href');
+        """)['record']
+        self.assertEqual(set(r['names']), {'delivery_first','stability_first'})
+        self.assertEqual(r['groups'],2)
+        self.assertEqual(r['icons'],1)
+        self.assertEqual(r['icon'],'./favicon.svg')
+        self.assertTrue((self.docs/'favicon.svg').is_file())
+
+
+    def test_56_unscheduled_risk_when_relaxed(self):
+        """BR-UI-56 / TC-UI-58 放寬限制後揭露未排產風險。"""
+        r = self.view("""
+          const row=M_FACTORY_DEMO.enterprise.strategies.find(r=>r.id==='stability_first');
+          const plan=x[row.plan], order=plan.orders.find(o=>o[7]==='延遲');
+          order[4]+=42;
+          order[7]='未排完';
+          for(const k of [row.kpis,plan.kpi]){
+            k.未排產條數=42;
+            k.未排完工單數=1;
+            k.延遲工單數-=1;
+          }
+        """, """
+          record.before=count('[data-winner=stability_first]');
+          click('#bc-full');
+          record.after=count('[data-winner=stability_first]');
+          record.message=q('#bc-result').innerText;
+          click('#bc-full');
+          record.reset=q('#bc-result').innerText;
+        """)['record']
+        self.assertEqual((r['before'], r['after']), (0, 1))
+        self.assertIn('未排產風險', r['message'])
+        self.assertIn('穩定優先 42 條', r['message'])
+        self.assertNotIn('未排產風險', r['reset'])
+
+
 if __name__ == "__main__":
     unittest.main()
