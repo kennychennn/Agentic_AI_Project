@@ -710,5 +710,147 @@ class ComparisonTest(unittest.TestCase):
                 self.assertLess(move["shift"], 2)
 
 
+    def test_61_missing_reader_does_not_reuse_other_draft(self):
+        r = self.view("delete M_FACTORY_DEMO.steps[1].choices[0].summary.現場", """
+          step('E01'); click('[data-reader="現場"]');
+          record.text=q('#draft').innerText; record.buttons=count('#copyDraft');
+          click('[data-reader="業務"]'); record.restored=count('#copyDraft');
+        """)['record']
+        self.assertIn('資料不足', r['text'])
+        self.assertEqual((r['buttons'], r['restored']), (0, 1))
+
+    def test_62_replay_clears_order_and_query_filters(self):
+        r = self.view(action="""
+          input('#grade','A'); input('#question','WO26120014'); step('E01');
+          record.fields=[q('#grade').value,q('#question').value];
+        """)['record']
+        self.assertEqual(r['fields'], ['', ''])
+
+    def test_63_active_anchor_below_event_bar(self):
+        r = self.view(action="""
+          q('#compare').scrollIntoView({behavior:'instant'});
+          window.dispatchEvent(new Event('scroll'));
+          record.active=q('.nav [aria-current]').hash;
+        """)['record']
+        self.assertEqual(r['active'], '#compare')
+
+    def test_64_summary_separates_accepted_and_viewed(self):
+        r = self.view(action="""
+          click('[data-adopt="vns"]');click('#confirmYes');tab('manual');
+          record.text=q('#brief').innerText;
+        """)['record']
+        self.assertIn('已採用 VNS', r['text'])
+        self.assertIn('檢視 人工排程', r['text'])
+        self.assertIn('42 條', r['text'])
+
+    def test_65_next_threshold_cost(self):
+        r = self.view(action="""
+          record.first=q('#bc-analysis').innerText;
+          input('#bc-overall','97.82');record.last=q('#bc-analysis').innerText;
+        """)['record']
+        self.assertIn('95.66%', r['first'])
+        self.assertIn('增加 495 分鐘', r['first'])
+        self.assertIn('97.83% 起無符合候選', r['last'])
+
+    def test_66_comparison_ownership(self):
+        r = self.view(action="""
+          click('[data-adopt=vns]');click('#confirmYes');tab('manual');
+          record.manual=q('#brief').innerText; record.card=q('#core').innerText;
+          click('[data-adopt=manual]');click('#confirmYes');tab('vns');
+          record.vns=q('#brief').innerText;
+          click('[data-undo]');record.undo=q('#brief').innerText;
+          click('[data-adopt=vns]');q('#confirm').close();record.cancel=q('#brief').innerText;
+          click('[data-adopt=vns]');click('#confirmNo');record.reject=q('#brief').innerText;
+        """)['record']
+        for text in ('VNS 搜尋 · 主要改善', 'VNS 搜尋 · 代價', '人工排程 · 目前風險',
+                     '已採用 VNS', '延遲 43 張', '未排產 42 條'):
+            self.assertIn(text, r['manual'])
+        self.assertIn('VNS 搜尋', r['card'])
+        self.assertIn('已採用 人工排程', r['vns'])
+        self.assertIn('VNS 搜尋 · 目前風險', r['vns'])
+        self.assertIn('尚未採用', r['undo'])
+        self.assertEqual(r['cancel'], r['undo'])
+        self.assertIn('已拒絕', r['reject'])
+
+    def test_67_damaged_audience_payloads(self):
+        cases = ['delete s.業務', 'p.開頭="  "', 'p.開頭=123', 'p.明細=null',
+                 'p.明細=[null]', 'p.明細=[{}]', 'p.未採用原因={}', 'p.未採用原因=[null]']
+        for damage in cases:
+            with self.subTest(damage=damage):
+                r = self.view("const s=M_FACTORY_DEMO.steps[1].choices[0].summary,p=s.業務;"+damage, """
+                  step('E02');step('E01');
+                  record.bad=q('#draft').innerText;record.copy=count('#copyDraft');
+                  click('[data-reader="現場"]');record.other=count('#copyDraft');
+                  step('E02');click('[data-reader="業務"]');record.back=count('#copyDraft');
+                """)['record']
+                self.assertIn('資料不足', r['bad'])
+                self.assertNotIn('C12', r['bad'])
+                self.assertEqual([r['copy'],r['other'],r['back']], [0,1,1])
+
+    def test_68_sent_answer_and_filters_reset(self):
+        r = self.view(action="""
+          step('E01');input('#search','WO2612R001');input('#question','WO2612R001');
+          q('#askForm').requestSubmit();record.reply=q('#chat').innerText;
+          step('E02');record.fresh=q('#chat').innerText;record.all=count('#orderTable tbody tr');
+        """)['record']
+        self.assertIn('WO2612R001', r['reply'])
+        self.assertNotIn('WO2612R001', r['fresh'])
+        self.assertEqual(r['all'], 231)
+
+    def test_69_sticky_navigation_targets(self):
+        r = self.view(action="""
+          record.links=[...document.querySelectorAll('.nav a')].map(a=>{
+            history.replaceState(null,'',a.hash);
+            const t=q(a.hash);t.scrollIntoView({behavior:'instant'});
+            window.dispatchEvent(new Event('scroll'));
+            return [a.hash,q('.nav [aria-current]').hash,t.getBoundingClientRect().top,
+                    q('#steps').getBoundingClientRect().bottom];
+          });
+        """)['record']
+        self.assertGreaterEqual(len(r['links']), 8)
+        for target, active, y, bar in r['links']:
+            self.assertEqual(target, active)
+            if target != '#top':
+                self.assertGreaterEqual(y+1, bar)
+
+    def test_70_projection_and_breakpoints(self):
+        r = self.view(action="""
+          const zoom=()=>q('#bc-zoom').checked;
+          record.auto=zoom();record.info=q('#bc-next').innerText;
+          click('#bc-zoom');input('#bc-overall','96');record.full=zoom();
+          input('#bc-overall','80');record.low=zoom();input('#bc-overall','95');
+          record.high=zoom();input('#bc-overall','97.83');record.empty=q('#bc-next').innerText;
+          input('#es-scenario','E03');click('#bc-reset');click('#bc-vip');
+          record.none=q('#bc-next').innerText;input('#bc-overall','93');
+          record.vip=q('#bc-next').innerText;
+        """)['record']
+        self.assertEqual([r[k] for k in ('auto','full','low','high')],[True,False,False,True])
+        for v in ['95.00%', '19,575 分鐘','95.66%', '增加 495 分鐘']:
+            self.assertIn(v, r['info'])
+        for key in ('empty','none'):
+            self.assertIn('無符合候選',r[key])
+            self.assertNotIn('0 分鐘',r[key])
+        self.assertIn('21,465 分鐘',r['vip'])
+        self.assertIn('93.11%',r['vip'])
+
+    def test_71_pareto_inspection(self):
+        r = self.view(action="""
+          const dot=id=>q('[data-dot='+id+']').parentElement;
+          const coords=()=>dot('delivery_first').getAttribute('transform');
+          record.xy=coords();record.start=q('#es-view').value;
+          dot('delivery_first').dispatchEvent(new MouseEvent('mouseenter'));
+          record.hover=q('#es-detail').innerText;
+          dot('delivery_first').dispatchEvent(new MouseEvent('mouseleave'));
+          dot('stability_first').focus();record.focus=q('#es-detail').innerText;
+          record.end=q('#es-view').value;
+          dot('stability_first').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+          record.selected=q('#es-view').value;record.xy2=coords();
+        """)['record']
+        self.assertIn('20,070 分鐘',r['hover'])
+        self.assertIn('19,575 分鐘',r['focus'])
+        self.assertEqual(r['start'],r['end'])
+        self.assertEqual(r['selected'],'stability_first')
+        self.assertEqual(r['xy'],r['xy2'])
+
 if __name__ == "__main__":
     unittest.main()

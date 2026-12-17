@@ -12,7 +12,7 @@
       --navy: #101c2d;
       --navy-2: #18283d;
       --ink: #1a2a40;
-      --muted: #718096;
+      --muted: #53657d;
       --subtle: #9aa8ba;
       --line: #e5eaf1;
       --canvas: #f4f6f9;
@@ -25,14 +25,17 @@
       --amber-soft: #fff5e8;
       --red: #c45b5a;
       --red-soft: #fff0ef;
-      --shadow: 0 12px 32px rgba(20, 39, 64, .055);
+      --shadow: 0 2px 6px rgba(20,39,64,.045);
+      --panel-radius:12px;
+      --control-radius:8px;
+      --gap:12px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
       color: var(--ink);
       font-size: 15px;
       --text:#44546c; --bar-same:#b9c6d8; --bar-moved:#386be8; --bar-late:#d0453f;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; background: var(--canvas); }
+    body { margin: 0; min-width: 0; font-variant-numeric:tabular-nums; background: var(--canvas); }
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     :focus-visible { outline: 3px solid #8eacec; outline-offset: 2px; }
@@ -55,7 +58,7 @@
     h1 { font-size: 21px; letter-spacing: -.02em; }
     .top-actions { display: flex; align-items: center; gap: 10px; }
     .demo-chip { color: var(--amber); border: 1px solid #f3dfc5; background: #fff9f0; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .button { border: 1px solid #cfd8e4; background: #fff; border-radius: 8px; color: #34445b; padding: 8px 13px; font-weight: 650; font-size: 13px; white-space: nowrap; }
+    .button { border: 1px solid #cfd8e4; background: #fff; border-radius: var(--control-radius); color: #34445b; padding: 8px 13px; font-weight: 650; font-size: 13px; white-space: nowrap; }
     .button:hover { border-color: #7d9be0; color: var(--blue); }
     .button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
     .button.primary:hover { background: #2c5bd0; color: #fff; }
@@ -67,7 +70,7 @@
     .step:hover { border-color: #9db4e7; }
     .step[aria-pressed=true] { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 3px 0 var(--blue); }
 
-    .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); min-width: 0; margin-bottom: 16px; scroll-margin-top: 12px; }
+    .panel { border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); box-shadow: var(--shadow); min-width: 0; margin-bottom: 16px; scroll-margin-top: 12px; }
     .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 16px 20px 13px; }
     .panel-head h3 { font-size: 16px; }
     .panel-sub { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.6; }
@@ -401,6 +404,48 @@
       .step { padding:6px 9px; }
       .step span:last-child { display:none; }
     }
+    :focus-visible { outline:3px solid #255cd0; outline-offset:2px; }
+    .nav a:focus-visible { outline-color:white; outline-offset:-3px; }
+    .step:focus-visible { outline-offset:-3px; }
+    .briefTitle .decision { font-weight:650; padding:4px 9px; border-radius:var(--control-radius); background:var(--blue-soft); color:#204b96; }
+    .briefTitle .decision + span { flex-basis:100%; }
+    .briefGrid { gap:var(--gap); }
+    .briefGrid b { font-size:14px; margin-bottom:3px; }
+    #bc-next, .review-line { font-size:14px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere; }
+    #bc-next { display:grid; grid-template-columns:repeat(3,1fr) 1.5fr; margin:10px 0; background:#eff5ff; border-left:4px solid #215bbd; padding:12px; gap:10px; }
+    #bc-next:empty { display:none; }
+    #bc-next strong { display:block; font-size:18px; color:#163962; }
+    #bc-next div:last-child strong { color:#174fae; }
+    .turns { display:flex; gap:6px; flex-wrap:wrap; font-size:14px; }
+    .turns span { background:#edf1f6; padding:4px 8px; border-radius:5px; }
+    #es-detail { padding:10px; background:#eff5ff; font-size:14px; line-height:1.6; }
+    #es-chart [data-group]:is(:hover,:focus) .es-label { font-weight:800; fill:#104eb3; }
+    #es-chart [data-group]:is(:hover,:focus) path { stroke:#104eb3; stroke-width:2; }
+    @media(max-width:760px) {
+      #bc-next { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #bc-next strong { font-size:15px; }
+    }
+    .review-line { display:flex; flex-wrap:wrap; gap:6px var(--gap); margin:8px 0; }
+    .review-line a, #brief a { color:#214fae; font-weight:650; text-underline-offset:3px; }
+    .review-line span { white-space:nowrap; }
+    #es-rec, #bc-result, #bc-controls { border-radius:var(--panel-radius); }
+    #es-rec small, #bc-result small { color:var(--text); font-size:13px; line-height:1.6; }
+    @media(min-width:1001px) and (max-height:800px) {
+      .topbar { min-height:56px; margin-bottom:8px; }
+      .step { padding:6px 8px; }
+      .steps, .panel { margin-bottom:10px; }
+      .event, #brief { padding:12px 16px; }
+      .briefGrid { margin-top:6px; }
+      #core, .groups { gap:10px; }
+      #core strong { font-size:24px; }
+    }
+    @media(max-width:365px) {
+      .series { grid-template-columns:65px minmax(0,1fr) 94px; }
+      .button { white-space:normal; }
+      .top-actions { gap:5px; }
+      .top-actions .button { padding:7px; }
+      .briefTitle span { overflow-wrap:anywhere; }
+    }
   </style>
 </head>
 <body>
@@ -538,7 +583,8 @@
               <div id="bc-analysis">
                 <h3>最低準時率與換線時間敏感度分析</h3>
                 <p id="bc-fixed"></p>
-                <label><input type="checkbox" id="bc-zoom"> 放大 90～100% 區間</label>
+                <div id="bc-next"></div>
+                <label><input type="checkbox" id="bc-zoom" checked> 放大 90～100% 區間</label>
                 <div id="bc-chart"></div>
                 <div id="bc-tip" aria-live="polite"></div>
                 <small>虛線表示目前門檻，灰底表示沒有符合方案。表中兩端均包含，步距 0.01 個百分點。移入或按 Tab 查看各段，點選區間可試算該段起點。</small>
@@ -552,7 +598,7 @@
           <h3>交期與生產效率取捨</h3>
           <p>越靠左上方，代表以較少換線時間達到較高準時率。圓點越小，代表首模估計耗損越低。</p>
           <label><input type="checkbox" id="es-toggle" checked> 顯示 Pareto 前緣</label>
-          <small>虛線僅協助辨識目前候選方案的取捨，不代表中間位置存在可行排程。</small>
+          <small>非支配不代表全域最佳。虛線僅協助辨識目前候選方案的取捨，不代表中間位置存在可行排程。</small>
           <div id="es-chart"></div>
           <div id="es-legend" class="es-tools"></div>
           <div id="es-detail" aria-live="polite"></div>
@@ -617,7 +663,7 @@
         </section>
 
         <section class="panel ask-panel">
-          <div class="panel-head"><div><h3>查詢班表</h3><p class="panel-sub">僅查排程總覽選取的班表，不含企業策略。</p></div></div>
+          <div class="panel-head"><div><h3>查詢班表</h3><p class="panel-sub">規則式查詢 · 僅查排程總覽所選班表，不含企業策略。</p></div></div>
           <div class="chat" id="chat" aria-live="polite"></div>
           <div class="suggestions">
             <button type="button">比較方案</button><button type="button">未完成工單</button><button type="button">目前事件</button><button type="button">哪些 A 級工單延遲？</button><button type="button">C12 接下來做什麼？</button>
@@ -780,6 +826,7 @@
         const card = key => {
           const m = metric(key);
           return `<article class="kpi"><span>${m.label}</span><strong>${m.current}</strong>
+            ${state.plan!==reference()?`<small>差異 · ${esc(caption())}</small>`:''}
             <p class="${m.tone}">${m.delta}</p>${m.reason ? '<small>'+esc(m.reason)+'</small>' : ''}</article>`;
         };
         $('kpis').innerHTML = `<div id="core">${core.map(card).join('')}</div>
@@ -799,19 +846,22 @@
         if (partial) risks.push('部分資料不足');
         if (valid(k?.違規數) && k.違規數>0) risks.push('先處理排程違規');
         if (valid(k?.未排完工單數) && k.未排完工單數>0) risks.push('優先核對未完成工單');
-        if (valid(k?.未排產條數) && k.未排產條數>0) risks.push('缺量 '+current('未排產條數'));
+        if (valid(k?.未排產條數) && k.未排產條數>0) risks.push('請核對缺量與交期');
         if (valid(k?.延遲工單數) && k.延遲工單數>0) risks.push('延遲 '+current('延遲工單數'));
         return {gain:changes('good'), loss:changes('bad'), risk:risks.join('、') || '未見違規、缺量或延遲',
-          integrity:'未完成 '+current('未排完工單數')+' · 違規 '+current('違規數')};
+          integrity:'未完成 '+current('未排完工單數')+' · 未排產 '+current('未排產條數')+' · 違規 '+current('違規數')};
       }
       function renderBrief() {
         const a = insights();
+        const saved = state.step.choices.find(c=>c.plan===choices[state.step.id] && plans[c.plan]);
+        const decision = saved ? '已採用 '+saved.label : choices[state.step.id]?.startsWith('!') ? '已拒絕 · 尚未採用' : '尚未採用';
         const units = text => esc(text).replace(/[0-9,.]+ (個百分點|次|小時|分鐘|張|項|條|kg)/g, '<span>$&</span>');
-        $('brief').innerHTML = `<div class="briefTitle"><h3>排程決策摘要</h3>
+        $('brief').innerHTML = `<div class="briefTitle"><h3>排程決策摘要 · ${isStart()?'初始排程':esc(state.step.id)}</h3>
+          <span class="decision">${esc(decision)}</span>
           <span>檢視 ${esc(planName())}　｜　比較 ${esc(caption())}</span></div>
-          <div class="briefGrid"><div><b class="good">主要改善</b>${units(a.gain)}</div>
-          <div><b class="bad">代價與取捨</b>${units(a.loss)}</div>
-          <div><b>目前風險</b>${units(a.integrity)}<br>${units(a.risk)}</div></div>`;
+          <div class="briefGrid"><div><b class="good">${esc(labelOf(reference()))} · 主要改善</b>${units(a.gain)}</div>
+          <div><b class="bad">${esc(labelOf(reference()))} · 代價與取捨</b>${units(a.loss)}</div>
+          <div><b>${esc(planName())} · 目前風險</b>${units(a.integrity)}<br>${units(a.risk)}</div></div>`;
       }
       function renderAnalysis() {
         const a = insights();
@@ -825,7 +875,7 @@
           ['生產效率','換模 '+current('換模次數')+'，換側板 '+current('換側板次數')+'，換線 '+current('換線總分鐘')+'，首模估計耗損 '+current(core[3])]
         ];
         if (!business) notes.reverse();
-        notes.push(['風險提醒',a.integrity+'。'+a.risk],['主要取捨',caption()+'。改善項目：'+a.gain+'。惡化項目：'+a.loss]);
+        notes.push(['風險提醒',planName()+' · '+a.integrity+'。'+a.risk],['主要取捨',caption()+'。改善項目：'+a.gain+'。惡化項目：'+a.loss]);
         $('draftSub').textContent = planName()+' · '+(business?'優先核對缺量與 A 級交期':'優先核對缺量與批次配置');
         $('draft').innerHTML = notes.map(([title,body]) => `<p><b>${title}</b>　${esc(body)}</p>`).join('')+
           '<h4>建議查看工單</h4>'+(attention.map(o =>
@@ -1040,7 +1090,7 @@
           return;
         }
         const summary = choice()?.summary;
-        $('draftTitle').textContent = isStart() ? '系統計算摘要' : summary ? 'AI 變更摘要草稿 · 預錄或範本' : '事件前班表';
+        $('draftTitle').textContent = isStart() ? '系統計算摘要' : summary ? 'AI 變更摘要草稿 · 預錄或範本' : choice() ? '本方案無摘要' : '事件前班表';
         $('readers').hidden = !isStart() && !summary;
         if (isStart()) return renderAnalysis();
         if (summary && (!plans[state.step.base] || fields.some(f => comparison(f).reason))) {
@@ -1049,11 +1099,21 @@
           return;
         }
         $('draftSub').textContent = summary ? `「${planName()}」和事件前相比` : '';
+        if (!summary && choice()) {
+          $('draft').textContent = planName()+' · 摘要資料不足，請查看工單與比較表。';
+          return;
+        }
         if (!summary) {
           $('draft').innerHTML = `<p>${isStart() ? '初始排程沒有重排，所以沒有變更摘要。請選擇 E01～E10。' : '事件前的班表沒有變更。請選擇重排後的班表。'}</p>`;
           return;
         }
         const part = summary[state.reader];
+        const hasText = v => typeof v==='string' && v.trim().length>0;
+        const lines = v => Array.isArray(v) && v.every(hasText);
+        if (!hasText(part?.['開頭']) || !lines(part['明細']) || !lines(part['未採用原因'])) {
+          $('draft').textContent = state.reader+'版摘要資料不足，請核對班表或切換版本。';
+          return;
+        }
         $('draft').innerHTML = `<p class="lead">${esc(part['開頭'])}</p>
           ${part['明細'].length ? `<ul>${part['明細'].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           ${part['其餘'] ? `<p>${esc(part['其餘'])}</p>` : ''}<p class="todo">${esc(part['提醒'])}</p>
@@ -1190,6 +1250,7 @@
         renderOrders();
       }
       function goTo(id) {
+        $('grade').value = $('question').value = '';
         $('search').value = $('machine').value = '';
         $('show').value = 'all';
         state.step = DATA.steps.find((s) => s.id === id);
@@ -1235,8 +1296,9 @@
         // 頁尾兩個錨點可能停在同一捲動位置，此時保留使用者選取的區段。
         const endLink = location.hash === '#orders' && $('orders').getBoundingClientRect().top >= -12
           ? links.find(link => link.hash === '#orders') : links.at(-1);
+        const anchor = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
         const active = bottom ? endLink : links.filter(a =>
-          document.querySelector(a.hash).getBoundingClientRect().top <= 100).pop() || links[0];
+          document.querySelector(a.hash).getBoundingClientRect().top <= anchor + 16).pop() || links[0];
         for (const link of links) {
           if (link===active) link.setAttribute('aria-current','location');
           else link.removeAttribute('aria-current');
@@ -1448,10 +1510,18 @@
           const time=b=>valid(b.minutes)?num(b.minutes)+' 分鐘':'—';
           const describeBand=b=>range(b)+' ｜ '+time(b)+' ｜ '+info(b);
           const current=bands.find(b=>b.end>=bp);
+          const next=bands[bands.indexOf(current)+1];
+          const cost = !valid(current.minutes) ? '無符合候選，請放寬限制'
+            : !next ? '可維持至 100%' : !valid(next.minutes) ? percent(next.start)+' 起無符合候選'
+            : next.minutes===current.minutes ? '時間不變，候選改變' : '增加 '+num(next.minutes-current.minutes)+' 分鐘';
+          $('bc-next').innerHTML = [['目前門檻',percent(bp)],['最低換線時間',time(current)],
+            ['下一轉折',next?percent(next.start):'—'],['額外換線時間',cost]]
+            .map(([title,value])=>`<div>${title}<strong>${value}</strong></div>`).join('');
           $('bc-bands').innerHTML=bands.map(b=>`<tr data-end="${b.end}" data-minutes="${b.minutes??''}" ${b===current?'aria-current="true"':''}>
             <td><button class="button" data-start="${b.start}">${range(b)}</button></td><td>${time(b)}</td><td>${info(b)}</td></tr>`).join('');
           const zoom=$('bc-zoom');
           if (bp<9000) zoom.checked=false;
+          else if (zoom.disabled) zoom.checked=true;
           zoom.disabled=bp<9000;
           const min=zoom.checked?9000:0;
           const width=compact.matches?380:780, left=68, right=width-28;
@@ -1478,7 +1548,9 @@
             <text x="3" y="18">換線時間（分鐘）</text>${ticks}${segments}
             <g pointer-events="none"><path d="M${x(bp)} 29V${bottom}" stroke="#142e58" stroke-width="2" stroke-dasharray="5 4"/>
             <text x="${labelX}" y="28" text-anchor="middle">${percent(bp)}</text></g>
-            <text x="${width/2}" y="273" text-anchor="middle">最低整體準時交貨率</text></svg>`;
+            <text x="${width/2}" y="273" text-anchor="middle">最低整體準時交貨率</text></svg>
+            <div class="turns">${bands.filter(b=>b.end>=min).map(b=>
+              `<span>${percent(Math.max(min,b.start))}～${percent(b.end)} · ${valid(b.minutes)?time(b):'無符合候選'}</span>`).join('')}</div>`;
           const hint=b=>{ $('bc-tip').innerHTML=describeBand(b); };
           hint(current);
           for (const g of $('bc-chart').querySelectorAll('[data-band]')) {
@@ -1497,7 +1569,7 @@
           $('bc-output').hidden=invalid;
           $('bc-error').textContent=invalid?'請輸入 0 至 100 的數值，最多兩位小數。':'';
           if (invalid) {
-            for (const id of ['bc-result','bc-status','bc-rows','bc-chart','bc-bands','bc-tip']) $(id).replaceChildren();
+            for (const id of ['bc-result','bc-status','bc-rows','bc-chart','bc-bands','bc-tip','bc-next']) $(id).replaceChildren();
             return;
           }
           const assessed=candidates.map(c=>assess(c,overall,vip,full));
@@ -1552,7 +1624,7 @@
         $('bc-reset').onclick=()=>{
           $('bc-controls').reset();
           $('bc-a').disabled=$('bc-a-range').disabled=true;
-          $('bc-zoom').checked=false;
+          $('bc-zoom').checked=true;
           analyze();
         };
         $('bc-zoom').oninput=analyze;
@@ -1655,6 +1727,10 @@
             <h3 id="es-heading">檢視${esc(current.name)} · 比較基準為${esc(reference.name)}</h3>
             ${shared?`<div class="es-note">${reason} ${other?'<button class="button" id="es-other">改看'+esc(other.name)+'</button>':''}</div>`:''}
             <div class="es-stats">${cards}</div>
+            <div class="review-line">
+              <span>${describe(current,fields[1])}</span><span>${describe(current,fields[4])}</span>
+              <span>${describe(current,fields[5])}</span><span>${describe(current,fields[3])}</span>
+              <a href="#bc">核對交期限制</a></div>
             <details><summary>詳細分析 · 交期風險與生產異動</summary>
             <p>${[fields[1],fields[4],main[1],fields[8],main[5],main[6]].map(f=>describe(current,f)+'（'+delta(current,f).text+'）').join('、')}</p>
             請確認客戶可接受的交期，再衡量換線與近期改排負擔。</details>`;
@@ -1734,10 +1810,18 @@
           $('es-chart').innerHTML = `<svg viewBox="0 0 ${width} 318" fill="#203b59" font-size="15" aria-label="換線時間與準時率，詳細數據見下表">
             <text x="6" y="18">準時交貨率（%）</text>${ticks}${line}${dots}
             <text x="${width/2}" y="309" text-anchor="middle">換線時間（分鐘）</text></svg>
-            <small>虛線圈為推薦，方框為檢視。共用座標以斜線分隔，點選可輪流檢視。缺值不繪點。</small>`;
+            <small>縱軸 ${Math.round(floor*100)}%～100%。虛線圈為推薦，方框為檢視。共用座標以斜線分隔，點選可輪流檢視。缺值不繪點。</small>`;
           $('es-legend').innerHTML = rows.map((r,i)=>`<button class="button" data-es-pick="${r.id}" style="--color:${colors[i]}">${i+1} ${esc(r.name)}${rec===r?' · 推薦':''}${r.id===view.value?' · 檢視':''}</button>`).join('');
           const selected=find(view.value);
-          $('es-detail').textContent = '檢視 '+selected.name+'　'+main.map(f=>describe(selected,f)).join(' · ');
+          const inspect = (list=[selected]) => {
+            $('es-detail').textContent = list.map(r=>(r===selected?'檢視 ':'預覽 ')+r.name+'　'+
+              main.map(f=>describe(r,f)).join(' · ')).join(' ｜ ');
+          };
+          inspect();
+          document.querySelectorAll('#es-chart [data-group], #es-legend [data-es-pick]').forEach(el=>{
+            el.onmouseenter=el.onfocus=()=>inspect((el.dataset.group||el.dataset.esPick).split(',').map(find));
+            el.onmouseleave=el.onblur=()=>inspect();
+          });
           $('es-pareto').textContent = points.length===rows.length ?
             'Pareto 非支配方案　'+frontier.map(p=>p.row.name).join('、')+'。僅依換線時間及準時交貨率判定，不代表整體最佳排程。' :
             '圖表資料不足，暫停 Pareto 判定。';
