@@ -685,6 +685,30 @@ class ComparisonTest(unittest.TestCase):
         self.assertIn('穩定優先 42 條', r['message'])
         self.assertNotIn('未排產風險', r['reset'])
 
+    def test_60_sticky_events(self):
+        """往下看任何一區時，事件列留在頂端；切換事件後，正在看的區塊不會跳走。"""
+        v = self.view("", """
+        record.moves=[];
+        for (const id of ['compare','strategies','schedule','drafts','orders']) {
+          step('START'); q('#'+id).scrollIntoView({behavior:'instant'});
+          for (const event of ['E03','E10','START']) {
+            const before=q('#'+id).getBoundingClientRect().top;
+            step(event);
+            const bar=q('#steps').getBoundingClientRect();
+            record.moves.push({id, event, bar:bar.top, covered:bar.bottom>before,
+              shift:Math.abs(q('#'+id).getBoundingClientRect().top-before),
+              pressed:q('[data-step][aria-pressed=true]').dataset.step});
+          }
+        }
+        """)
+        self.assertEqual(len(v["record"]["moves"]), 15)
+        for move in v["record"]["moves"]:
+            with self.subTest(section=move["id"], event=move["event"]):
+                self.assertEqual(move["pressed"], move["event"])
+                self.assertAlmostEqual(move["bar"], 0, delta=1)
+                self.assertFalse(move["covered"])
+                self.assertLess(move["shift"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

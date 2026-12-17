@@ -392,6 +392,15 @@
       #bc .es-tools { gap:6px; }
       #bc .button { padding:8px; }
     }
+    /* 事件列捲動時固定在上方，看任何一區都能直接切換事件 */
+    html { scroll-padding-top:100px; }
+    .steps { position:sticky; top:0; z-index:10; margin:0 -28px 14px; padding:8px 28px; background:var(--canvas); border-bottom:1px solid var(--line); }
+    @media(max-width:1000px) { .steps { margin:0 -16px 14px; padding:8px 16px; } }
+    @media(max-width:620px) {
+      html { scroll-padding-top:68px; }
+      .step { padding:6px 9px; }
+      .step span:last-child { display:none; }
+    }
   </style>
 </head>
 <body>
@@ -1236,7 +1245,16 @@
       addEventListener('hashchange',markSection);
       addEventListener('scroll',markSection,{passive:true});
       addEventListener('resize',markSection);
-      on('steps', '[data-step]', (el) => { goTo(el.dataset.step); $('steps').querySelector('[aria-pressed=true]').focus(); });
+      on('steps', '[data-step]', (el) => {
+        // 重畫後上方內容高度會變，補回差距，讓正在看的區塊留在原位
+        const line = $('steps').getBoundingClientRect().bottom;
+        const viewing = [...document.querySelectorAll('main > section, main > div')].find(s => s.id !== 'steps' && s.getBoundingClientRect().bottom > line + 40);
+        const top = viewing?.getBoundingClientRect().top, left = $('steps').scrollLeft;
+        goTo(el.dataset.step);
+        $('steps').scrollLeft = left;
+        $('steps').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+        if (viewing) scrollBy({ top: viewing.getBoundingClientRect().top - top, behavior: 'instant' });
+      });
       on('planTabs', '[data-plan]', (el) => { state.plan = el.dataset.plan; renderAll(); $('planTabs').querySelector('[aria-pressed=true]').focus(); });
       on('compareTable', '[data-adopt]', (el) => askAdopt(el.dataset.adopt));
       on('compareTable', '[data-undo]', () => { delete choices[state.step.id]; save(); renderAll(); notify('已取消採用'); });
