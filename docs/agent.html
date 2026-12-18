@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <title>M Factory｜排程 Agent</title>
+  <style>
+    /* 顏色與圓角沿用 index.html */
+    :root {
+      --navy:#101c2d; --ink:#1a2a40; --muted:#53657d; --line:#e5eaf1; --canvas:#f4f6f9; --blue:#386be8; --blue-soft:#edf3ff;
+      --green:#1d7a63; --green-soft:#e9f7f2; --amber:#9a5d12; --amber-soft:#fff5e8; --red:#b5413f; --red-soft:#fff0ef;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+      color:var(--ink); font-size:16px;
+    }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    html, body { height:100%; }
+    body { margin:0; background:var(--canvas); font-variant-numeric:tabular-nums; display:flex; flex-direction:column; }
+    button, input { font:inherit; color:inherit; }
+    button { cursor:pointer; } button:disabled { cursor:default; opacity:.5; }
+    h1, h2, h3, p, ul { margin:0; }
+    :focus-visible { outline:3px solid #8eacec; outline-offset:2px; }
+
+    header { background:var(--navy); color:#fff; display:flex; align-items:center; gap:14px; padding:12px 24px; }
+    header h1 { font-size:18px; } header a { color:#c9d8f3; margin-left:auto; font-size:14px; }
+    .model { font-size:13px; color:#b7c6dc; display:flex; align-items:center; gap:7px; }
+    .model::before { content:""; width:8px; height:8px; border-radius:50%; background:#d99a3c; }
+    .model.ready::before { background:#4cc39f; }
+
+    .now { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; }
+    .events { display:flex; gap:6px; overflow-x:auto; padding:2px; margin:-2px; }
+    .events button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 13px; font-size:14px; white-space:nowrap; }
+    .events button:hover { border-color:#9db4e7; }
+    .events button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+    .now h2 { font-size:20px; line-height:1.4; margin-top:11px; }
+    .now p { color:var(--muted); font-size:14px; margin-top:3px; }
+
+    main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(340px,5fr) 7fr; gap:16px; padding:16px 24px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; min-width:0; min-height:0; display:flex; flex-direction:column; }
+
+    #log { flex:1; min-height:0; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:12px; }
+    .me { align-self:flex-end; max-width:88%; background:var(--blue); color:#fff; padding:9px 14px; border-radius:14px 14px 3px 14px; line-height:1.55; overflow-wrap:anywhere; }
+    .bot { align-self:flex-start; max-width:96%; line-height:1.6; overflow-wrap:anywhere; }
+    .bot .say { background:#f3f6fa; padding:10px 14px; border-radius:3px 14px 14px 14px; }
+    .bot .say.warn { background:var(--amber-soft); } .bot .say.error { background:var(--red-soft); }
+    .bot .say ul { padding-left:20px; margin-top:6px; font-size:14px; } .bot .say li + li { margin-top:5px; }
+    .steps { list-style:none; padding:0; font-size:14px; color:var(--muted); display:grid; gap:4px; }
+    .steps + .say { margin-top:8px; }
+    .steps li { display:grid; grid-template-columns:18px 1fr; gap:6px; }
+    .steps li::before { content:"✓"; color:var(--green); font-weight:700; }
+    .steps li.running::before { content:""; width:11px; height:11px; margin-top:6px; border:2px solid #c3d1ec; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
+    .steps b { color:var(--ink); font-weight:600; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion:reduce) { .steps li.running::before { animation:none; } }
+
+    .ask { border-top:1px solid var(--line); padding:12px 16px 14px; }
+    .chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; }
+    .chips button { border:1px solid #cddaf5; background:var(--blue-soft); color:#234fb5; border-radius:8px; padding:6px 11px; font-size:14px; text-align:left; }
+    .chips button:hover:enabled { border-color:var(--blue); }
+    .ask form { display:flex; gap:8px; }
+    .ask input { flex:1; min-width:0; border:1px solid #bccadd; border-radius:8px; padding:10px 12px; }
+    .button { border:1px solid #c6d2e2; background:#fff; border-radius:8px; padding:10px 16px; font-weight:600; white-space:nowrap; }
+    .button:hover:enabled { border-color:var(--blue); color:var(--blue); }
+    .button.primary { background:var(--blue); border-color:var(--blue); color:#fff; } .button.primary:hover:enabled { background:#2c5bd0; color:#fff; }
+
+    .answer { padding:24px 26px; overflow-y:auto; }
+    .empty { margin:auto; text-align:center; color:var(--muted); max-width:24em; line-height:1.8; padding:24px; }
+    .empty b { display:block; color:var(--ink); font-size:19px; }
+    .pair { color:var(--muted); font-size:15px; }
+    .lead { font-size:23px; font-weight:650; line-height:1.55; margin:8px 0 6px; text-wrap:pretty; }
+    .by { font-size:13px; color:var(--muted); }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0 16px; }
+    .metric { border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; }
+    .metric h3 { font-size:14px; font-weight:600; color:var(--muted); }
+    .metric strong { display:block; font-size:27px; line-height:1.35; margin:3px 0; }
+    .metric p { font-size:14px; color:var(--muted); line-height:1.5; }
+    .metric .mark { font-weight:700; } .good .mark { color:var(--green); } .bad .mark { color:var(--red); }
+    .cost { background:var(--amber-soft); border-radius:10px; padding:12px 16px; line-height:1.65; color:#6d430d; }
+    .cost.none { background:var(--green-soft); color:#15604e; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:18px; }
+    .chosen { color:var(--green); font-weight:700; }
+
+    dialog { border:0; border-radius:14px; padding:0; width:min(1080px,94vw); max-height:88vh; color:var(--ink); }
+    dialog::backdrop { background:#101c2d80; }
+    .dhead { position:sticky; top:0; z-index:2; background:#fff; display:flex; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid var(--line); }
+    .dhead h2 { font-size:18px; margin-right:auto; } .dbody { padding:18px 22px 24px; }
+    .dbody h3 { font-size:16px; } .dbody h3 ~ h3 { margin-top:26px; } .dbody > p { color:var(--muted); font-size:14px; margin:4px 0 12px; line-height:1.6; }
+    .lane { display:grid; grid-template-columns:44px 1fr; align-items:center; font-size:14px; }
+    .track { position:relative; height:24px; border-bottom:1px solid var(--line); }
+    .axis .track { height:20px; border:0; } .axis span { position:absolute; font-size:12px; color:var(--muted); }
+    .bar { position:absolute; top:4px; height:16px; border-radius:3px; background:#c7d2e0; min-width:2px; border-right:1px solid #fff; }
+    .bar.moved { background:var(--blue); } .bar.late { background:#d0453f; } .bar.target { background:var(--navy); }
+    .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:10px 0 0 44px; }
+    .legend i { display:inline-block; width:14px; height:11px; border-radius:3px; margin-right:5px; }
+    .table { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:14px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; } th { color:var(--muted); font-weight:600; }
+    td.late { color:var(--red); font-weight:600; }
+
+    .offline { margin:auto; max-width:34em; padding:30px; line-height:1.8; }
+    .offline code { display:block; background:var(--navy); color:#e6eefb; padding:12px 14px; border-radius:8px; margin:10px 0; overflow-x:auto; }
+    @media (max-width:900px) {
+      body { height:auto; } main { grid-template-columns:minmax(0,1fr); padding:12px; gap:12px; }
+      header, .now { padding-left:14px; padding-right:14px; } header { flex-wrap:wrap; }
+      #log { max-height:46vh; min-height:150px; } .answer { padding:18px 16px; } .lead { font-size:19px; } .metric strong { font-size:21px; } .metric { padding:11px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>M Factory 排程 Agent</h1>
+    <span class="model" id="model" role="status">連線中</span>
+    <a href="./index.html" target="_blank" rel="noopener">完整報表</a>
+  </header>
+
+  <section class="now" id="now" hidden>
+    <div class="events" id="events" role="group" aria-label="選擇事件"></div>
+    <h2 id="title"></h2>
+    <p id="origin"></p>
+  </section>
+
+  <main id="app" hidden>
+    <section class="card" aria-label="和 Agent 對話">
+      <div id="log" role="log" aria-live="polite" tabindex="0"></div>
+      <div class="ask">
+        <div class="chips" id="chips" aria-label="建議問題"></div>
+        <form id="form">
+          <input id="text" maxlength="500" autocomplete="off" aria-label="輸入問題或現場狀況" placeholder="問方案差異，或回報急單、故障">
+          <button class="button primary" id="send">送出</button>
+        </form>
+      </div>
+    </section>
+    <section class="card" aria-label="這次的答案"><div class="answer" id="answer" aria-live="polite"></div></section>
+  </main>
+
+  <div class="offline card" id="offline" hidden>
+    <h2>這一頁要在電腦上啟動 Agent 才能使用</h2>
+    <p>語言模型和排程程式都在本機執行。開啟 Ollama 後，在專案資料夾執行：</p>
+    <code>.venv/bin/python -m src.ui.agent_server</code>
+    <p>再開啟 http://127.0.0.1:8000/agent.html。只想看事先算好的結果，請看<a href="./index.html">完整報表</a>。</p>
+  </div>
+
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="dhead"><h2 id="detailTitle"></h2><a class="button" id="csv" style="text-decoration:none">下載班表 CSV</a><button class="button" id="close">關閉</button></div>
+    <div class="dbody" id="detailBody"></div>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const el = (tag, props = {}, ...children) => {
+      // 一律用文字節點，使用者輸入與模型文字不會被當成 HTML
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children); return node;
+    };
+    const gap = name => (/^[A-Z]/.test(name) ? ' ' : '') + name;    // 中文接英文時空一格
+    let state = null, answer = null, busy = false;
+
+    async function api(path, body) {
+      const response = await fetch('/api/' + path, body && {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || '連線失敗');
+      return response;
+    }
+
+    function renderState() {
+      const label = s => s.id === 'START' ? '初始' : s.id;
+      $('events').replaceChildren(...state.scenarios.map(s => {
+        const b = el('button', {type:'button', disabled:busy, onclick:() => choose(s.id)}, label(s) + ' ' + s.kind + (s.adopted ? ' ✓' : ''));
+        if (s.id === 'START') b.textContent = '初始排程' + (s.adopted ? ' ✓' : '');
+        b.setAttribute('aria-pressed', s.id === state.scenario); return b;
+      }));
+      const tab = $('events').querySelector('[aria-pressed=true]');
+      $('events').scrollLeft = tab.offsetLeft - $('events').offsetLeft - 120;     // 新事件排在最後，捲到看得見
+      $('title').textContent = state.title;
+      $('origin').textContent = `${state.at} ${state.scenario === 'START' ? '開始' : '發生'}。比較的起點：${state.origin}`;
+      $('chips').replaceChildren(...state.suggestions.map(text => el('button', {type:'button', disabled:busy, onclick:() => ask(text)}, text)));
+      $('send').disabled = busy;
+    }
+
+    function renderAnswer() {
+      const box = $('answer');
+      if (!answer) {
+        box.replaceChildren(el('div', {className:'empty'}, el('b', {}, '想先看哪個方案？'),
+          '直接說你在意什麼，例如急單準時、少換線，或少動現場班表。Agent 會找出方案並和人工做法比較。'));
+        return;
+      }
+      const a = answer, adopted = state.adopted === a.plan;
+      const metrics = a.metrics.map(m => el('div', {className:'metric ' + m.tone}, el('h3', {}, m.name), el('strong', {}, m.value),
+        el('p', {}, el('span', {className:'mark'}, m.tone === 'good' ? '較好　' : m.tone === 'bad' ? '較差　' : ''), `${a.other} ${m.other}`)));
+      const adopt = adopted ? el('span', {className:'chosen'}, `✓ 已採用${gap(a.name)}`)
+        : el('button', {className:'button primary', disabled:busy || !a.adoptable, onclick:adoptPlan}, `採用${gap(a.name)}`);
+      box.replaceChildren(
+        el('p', {className:'pair'}, `${a.name}，和${a.other}比較`),
+        el('p', {className:'lead'}, a.headline),
+        el('p', {className:'by', title:a.problems.join('\n')}, {Qwen:'結論由本機 Qwen 撰寫，數字已和班表核對', 固定範本:'Qwen 的文字沒通過核對，改用固定範本'}[a.source] || '結論由程式整理'),
+        el('div', {className:'metrics'}, ...metrics),
+        el('p', {className:'cost' + (a.costs.length ? '' : ' none')}, a.costs.length ? `要付出的代價　${a.costs.slice(0, 2).join('；')}` : '和比較對象相比，沒有較差的項目。'),
+        el('div', {className:'actions'}, adopt, el('button', {className:'button', onclick:openDetail}, '看細節'),
+          el('span', {className:'by'}, adopted ? '只記錄模擬決策，不會控制設備' : '採用前不會改變任何班表')));
+      box.scrollTop = 0;
+    }
+
+    const scroll = () => { $('log').scrollTop = $('log').scrollHeight; };
+    function setBusy(on) { busy = on; renderState(); renderAnswer(); }
+
+    async function choose(id) {
+      if (busy) return;
+      try { state = await (await api('event', {id})).json(); } catch (error) { return say(error.message, 'error'); }
+      answer = null; $('log').replaceChildren(); renderState(); renderAnswer(); greet();
+    }
+    function greet() {
+      say(state.scenario === 'START' ? '這是還沒發生事件的兩週計畫。想比較哪種排法？' : `${state.title}。你想怎麼處理？`);
+    }
+    function say(text, tone = '') { $('log').append(el('div', {className:'bot'}, el('div', {className:'say ' + tone}, text))); scroll(); }
+
+    async function ask(text) {
+      text = text.trim(); if (!text || busy) return;
+      $('text').value = ''; $('log').append(el('div', {className:'me'}, text));
+      const steps = el('ul', {className:'steps'}), bot = el('div', {className:'bot'}, steps), rows = {};
+      $('log').append(bot); scroll(); setBusy(true);
+      const show = item => {
+        if (item.type === 'step') {
+          const row = rows[item.label] ||= steps.appendChild(el('li'));
+          row.className = item.state;
+          row.replaceChildren(el('span', {}, el('b', {}, item.label), item.note ? `　${item.note}` : '　處理中'));
+        } else if (item.type === 'state') { state = item.state; answer = null; renderState(); renderAnswer(); }
+        else if (item.type === 'answer') { state = item.state; answer = item; bot.append(el('div', {className:'say'}, item.headline)); }
+        else bot.append(el('div', {className:'say ' + item.tone}, item.text, ...(item.lines.length ? [el('ul', {}, ...item.lines.map(x => el('li', {}, x)))] : [])));
+        scroll();
+      };
+      try {
+        const reader = (await api('ask', {text})).body.pipeThrough(new TextDecoderStream()).getReader();
+        for (let rest = '';;) {
+          const {value, done} = await reader.read(); if (done) break;
+          const lines = (rest + value).split('\n'); rest = lines.pop();
+          lines.filter(Boolean).forEach(line => show(JSON.parse(line)));
+        }
+      } catch (error) { show({type:'reply', text:`沒有完成：${error.message}`, lines:[], tone:'error'}); }
+      steps.querySelectorAll('.running').forEach(row => row.remove());
+      setBusy(false); scroll(); $('text').focus();
+    }
+
+    async function adoptPlan() {
+      try { state = await (await api('adopt', {plan:answer.plan})).json(); } catch (error) { return say(error.message, 'error'); }
+      renderState(); renderAnswer(); say(`已採用${gap(answer.name)}。接下來如果有新的急單或故障，直接告訴我，會接在這份班表後面重排。`);
+    }
+
+    function openDetail() {
+      const d = answer.detail, body = $('detailBody'), parts = [];
+      $('detailTitle').textContent = `${answer.name}：影響明細`;
+      $('csv').href = `/api/plan.csv?scenario=${encodeURIComponent(state.scenario)}&plan=${answer.plan}`;
+      if (d.machines.length) {
+        const ms = t => Date.parse(t.replace(' ', 'T') + ':00Z'), from = ms(d.from);
+        // 至少看 7 天；事件工單排得更晚時就畫到它完工為止
+        const target = d.machines.flatMap(m => m[1]).filter(r => r[3] === 'target').map(r => ms(r[2]));
+        const days = Math.max(7, Math.ceil((Math.max(from, ...target) - from) / 864e5)), span = days * 864e5;
+        const left = t => Math.max(0, Math.min(100, 100 * (ms(t) - from) / span));
+        const ticks = Array.from({length:days}, (_, i) => { const day = new Date(from + i * 864e5); return el('span', {style:`left:${100 * i / days}%`}, `${day.getUTCMonth() + 1}/${day.getUTCDate()}`); });
+        const lane = ([name, rows]) => el('div', {className:'lane'}, name, el('div', {className:'track'}, ...rows.filter(r => left(r[1]) < 100).map(([no, start, end, kind]) =>
+          el('div', {className:'bar ' + kind, title:`${no}\n${start} 到 ${end}`, style:`left:${left(start)}%;width:${left(end) - left(start)}%`}))));
+        parts.push(el('h3', {}, '受影響的機台'), el('p', {}, `事件發生後 ${days} 天，${d.touched} 台有變動` + (d.touched > d.machines.length ? `，列出變動較多的 ${d.machines.length} 台。` : '。') + '游標移到長條可看工單。'),
+          el('div', {className:'lane axis'}, el('div'), el('div', {className:'track'}, ...ticks)), ...d.machines.map(lane),
+          el('div', {className:'legend'}, ...[['#101c2d','事件工單'],['#386be8','有變動'],['#d0453f','有變動且延遲'],['#c7d2e0','沒有變動']].map(([c, t]) => el('span', {}, el('i', {style:`background:${c}`}), t))));
+      }
+      const head = ['工單','客戶','等級','原完工','新完工','交期','結果','變動'];
+      parts.push(el('h3', {}, state.scenario === 'START' ? `延遲的工單 ${d.total} 張` : `受影響的工單 ${d.total} 張`));
+      if (d.orders.length) parts.push(el('div', {className:'table'}, el('table', {}, el('thead', {}, el('tr', {}, ...head.map(h => el('th', {}, h)))),
+        el('tbody', {}, ...d.orders.map(r => el('tr', {}, ...r.map((v, i) => el('td', {className:i === 6 && v !== '準時' ? 'late' : ''}, v))))))));
+      body.replaceChildren(...parts); $('detail').showModal(); $('detail').scrollTop = 0;
+    }
+
+    $('form').onsubmit = event => { event.preventDefault(); ask($('text').value); };
+    $('close').onclick = () => $('detail').close();
+    $('detail').onclick = event => { if (event.target === $('detail')) $('detail').close(); };
+
+    async function checkModel() {
+      const model = (await (await api('state')).json()).model;
+      $('model').className = 'model' + (model.ready ? ' ready' : '');
+      $('model').textContent = model.ready ? `本機模型 ${model.note} 已就緒` : model.note;
+      if (!model.ready) setTimeout(() => checkModel().catch(() => {}), 2000);
+    }
+    // 重新整理後畫面是空的，讓伺服器也回到同一個事件的起點
+    api('state').then(r => r.json()).then(data => api('event', {id:data.scenario}).then(r => r.json(), () => data)).then(data => {
+      state = data; $('now').hidden = $('app').hidden = false;
+      renderState(); renderAnswer(); greet(); checkModel();
+    }).catch(() => { $('model').textContent = '未連線'; $('offline').hidden = false; });
+  </script>
+</body>
+</html>
