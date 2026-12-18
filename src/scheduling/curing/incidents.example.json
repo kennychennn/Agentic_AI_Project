@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-14 08:00",
+  "events": [
+    {
+      "type": "staff_shortage",
+      "date": "2026-12-14",
+      "shift": "夜班",
+      "role": "operator",
+      "reduction": 3
+    },
+    {
+      "type": "order_quantity_change",
+      "order_id": "WO26120187",
+      "quantity_delta": 200
+    }
+  ]
+}
