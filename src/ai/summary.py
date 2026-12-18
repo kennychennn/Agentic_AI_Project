@@ -107,6 +107,8 @@ def short(time):
 def describe(event) -> str:
     kind, order = event["事件類型"], event.get("工單編號")
     due = event.get("需求完工時間") and short(event["需求完工時間"])
+    if event.get("標題"):       # 對話中回報的自訂事件，一次可能有好幾件事
+        return event["標題"]
     return {
         RUSH: lambda: f"新增急單 {order}（{event['客戶類型']}，{event['數量']} 條），交期 {due}",
         BREAKDOWN: lambda: f"{event['機台']} 故障停機，預計 {short(event['停機結束時間'])} 恢復",
