@@ -33,7 +33,7 @@ def _error(code, message):
     return {"status": code, "message": message}
 
 
-def _plan(checker, manual, ctx, strategy):
+def _plan(checker, manual, ctx, strategy, batch=None):
     data = checker.load_data(event_id=ctx.event)
     event = data["events"][-1] if ctx.event else None
     at = event["t"] if event else 0
@@ -42,13 +42,27 @@ def _plan(checker, manual, ctx, strategy):
         return _error("missing_context", "基準班表為空。")
     if ctx.base:
         # Validate against the state BEFORE this event. New outages may invalidate it.
-        i = EVENTS.index(ctx.event) if event else 0
+        i = EVENTS.index(ctx.event) + int(batch is not None) if event else 0
         prior = checker.load_data(event_id=EVENTS[i - 1] if i else None)
-        errors, _, _ = checker.check(prior, [r.copy() for r in previous])
+        errors, prior_kpi, _ = checker.check(prior, [r.copy() for r in previous])
         if errors:
             return _error("invalid_context", f"基準班表未通過前一階段檢核：{errors[0]['規則']}")
+    if batch is not None:
+        from .incidents import apply_batch
+        event, impacts, failures, targets = apply_batch(checker, data, batch)
+        at = event["t"]
     try:
         frozen = freeze(data, previous, event) if event else []
+        if batch is not None:
+            for failure in failures:
+                frozen = freeze(data, frozen, failure)
+            for oid in targets:
+                booked = sum(r["qty"] for r in frozen if r["order"] == oid)
+                if booked > data["orders"][oid]["qty"]:
+                    return _error("no_valid_candidate", f"{oid} 已鎖定 {booked} 條，無法減至指定數量")
+            conflicts, _, _ = checker.check(data, [r.copy() for r in frozen], previous, at)
+            if conflicts:
+                return _error("no_valid_candidate", "已開工批次衝突：" + conflicts[0]["說明"])
     except ValueError as exc:
         return _error("no_valid_candidate", str(exc))
     problem = Problem(checker, data, frozen, at)
@@ -82,6 +96,12 @@ def _plan(checker, manual, ctx, strategy):
         matched = orders[orders["工單編號"] == target]
         if not matched.empty:
             result["event_order"] = matched.to_dict(orient="records")[0]
+    if batch is not None:
+        fingerprint = json.dumps([ctx.event, batch], sort_keys=True).encode()
+        result.update(event="custom-" + sha256(fingerprint).hexdigest(),
+                      at=batch["at"], base_event=ctx.event, impacts=impacts,
+                      previous_kpi=prior_kpi, modified_orders=sorted(modified),
+                      affected_orders=orders[orders["工單編號"].isin(targets)].to_dict("records"))
     if ctx.run:
         folder = OUTPUT / "strategies" / ctx.run / strategy
         folder.mkdir(exist_ok=False, parents=True)
@@ -94,6 +114,17 @@ def _plan(checker, manual, ctx, strategy):
 
 def preview_curing_schedule(context, /, *, strategy=None, **extra):
     """Return JSON-ready KPI data. Never apply a proposed plan automatically."""
+    return _preview(context, strategy, extra)
+
+
+def preview_custom_schedule(context, batch, /, *, strategy="balanced"):
+    """context.event identifies the last course incident already in the baseline."""
+    if not isinstance(batch, dict) or not isinstance(context, PreviewContext) or not context.base:
+        return _error("missing_context", "自訂事件需要事件物件及基準班表")
+    return _preview(context, strategy, {}, batch)
+
+
+def _preview(context, strategy, extra, batch=None):
     if extra or strategy not in STRATEGIES:
         return _error("invalid_strategy", "僅接受一個支援的 strategy 代號。")
     if not isinstance(context, PreviewContext):
@@ -111,7 +142,7 @@ def preview_curing_schedule(context, /, *, strategy=None, **extra):
         return _error("output_exists", "已有同名試算結果，請改用新的 run。")
     try:
         with dataset(context.archive) as (checker, manual):
-            return _plan(checker, manual, context, strategy)
+            return _plan(checker, manual, context, strategy, batch)
     except FileExistsError:
         return _error("output_exists", "已有同名試算結果，請改用新的 run。")
     except FileNotFoundError:
@@ -147,16 +178,25 @@ def main():
     parser.add_argument("--strategy", required=True, choices=(*STRATEGIES, "all"))
     parser.add_argument("--event", choices=EVENTS)
     parser.add_argument("--base", type=Path)
+    parser.add_argument("--incidents", type=Path, help="自訂事件 JSON，此時 --event 表示已套用的最後一筆課程事件")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--iterations", type=int, default=120)
     parser.add_argument("--run", help="存入 outputs/curing/strategies/ 下的新目錄")
     args = vars(parser.parse_args())
     selection = args.pop("strategy")
+    path = args.pop("incidents")
+    if path and not args["base"]:
+        parser.error("--incidents 必須指定 --base")
+    try:
+        batch = json.loads(path.read_text(encoding="utf-8-sig")) if path else None
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     ctx = PreviewContext(**args)
     strategies = STRATEGIES if selection == "all" else (selection,)
     results = []
     for strategy in strategies:
-        result = preview_curing_schedule(ctx, strategy=strategy)
+        result = (preview_custom_schedule(ctx, batch, strategy=strategy) if path
+                  else preview_curing_schedule(ctx, strategy=strategy))
         print(json.dumps(result, ensure_ascii=False), flush=True)
         results.append(result)
     if any(r["status"] != "ok" for r in results):

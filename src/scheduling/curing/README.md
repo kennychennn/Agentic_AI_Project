@@ -21,6 +21,10 @@ python3.12 -m venv .venv
 
 下列舊版指令仍沿用原始目標，可供重現既有實驗。
 
+## 自訂事件試排
+
+支援人員請假、工單數量或交期變更、機台故障及物料延遲。資料欄位、Agent 呼叫介面與範例請見[自訂事件試排說明](自訂事件.md)。事件輸入的單元測試可從專案根目錄執行 `python -m unittest src.scheduling.curing.test_incidents -v`。
+
 ## 產生三份班表
 
 ```bash
