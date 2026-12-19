@@ -1,0 +1,90 @@
+/* Host controls occupy a separate row above the live application. */
+html:has(#tour[open]) { overflow:hidden; }
+#tour { inset:0; width:100%; height:100%; max-width:none; max-height:none; padding:0; margin:0; border-radius:0; overflow:hidden; }
+#tour[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
+#tour iframe { width:100%; height:100%; border:0; background:#f4f6f9; }
+#tour header { padding:10px 24px; background:#101c2d; color:white; }
+#tour header div { margin:0; align-items:center; justify-content:flex-start; flex-wrap:wrap; }
+#tour :is(select,button) { color:white; font-size:15px; font-weight:600; background:#233958; border:1px solid #506685; border-radius:7px; padding:7px 12px; }
+#tour #jump { background:#fff; color:#122640; min-width:245px; }
+#tour #next { background:#255dce; border-color:#618afa; }
+#tour #restart { margin-left:auto; }
+#tour button:disabled { opacity:.55; cursor:default; }
+#tour button:enabled:hover { border-color:white; }
+#tour #progress { color:#b8d5ff; margin-right:6px; }
+#tour #focus { margin-top:5px; color:#e3eeff; font-size:15px; }
+#tour #fold { display:none; }
+@media(max-width:850px) {
+  #tour header { padding:7px 10px; }
+  #tour header div { gap:5px; }
+  #tour :is(select,button),#tour #focus { font-size:13px; padding:5px; }
+  #tour #jump { min-width:195px; flex:1 1 230px; max-width:calc(100% - 85px); }
+  #tour #fold { display:block; }
+  #tour.folded :is(#focus,#restart,#progress) { display:none; }
+}
+body[data-stage] { background:#f1f5fa; }
+[data-stage] .shell { display:block; min-height:0; max-width:1560px; margin:auto; }
+[data-stage] .sidebar,[data-stage] [data-tour],[data-stage] .top-actions { display:none; }
+[data-stage] main,[data-stage] #ai-workflow { padding:14px 24px; }
+[data-stage] main > * { display:none!important; }
+[data-stage="1"] main > :is(.event,#brief,#overview,#timing,#kpis),
+[data-stage="2"] main > #compare,
+:is([data-stage="3"],[data-stage="4"],[data-stage="9"],[data-stage="10"]) main > #strategies { display:revert!important; }
+[data-stage="1"] main > #kpis { display:block!important; }
+[data-stage="1"] .event #planTabs,[data-stage="2"] #charts { display:none; }
+[data-stage="2"] .compare :is(td,th) { padding:7px 10px; font-size:15px; }
+[data-stage="2"] .compare td small { display:inline; margin-left:7px; }
+[data-stage="2"] .compare tbody tr:not(:has([data-field="準時率"],[data-field="準時工單數"],[data-field="延遲總時數"],[data-field="換線總分鐘"],[data-field="首模報廢生胎重量kg_估計"],[data-field="違規數"])) { display:none; }
+#tour-note:not(:empty),#tour-limits { background:#e1edff; color:#123f87; padding:12px 20px; font-size:17px; font-weight:650; }
+#tour-limits { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+[data-stage] #strategies > :not(#es-body,h2),[data-stage] #es-body > *:not(dialog) { display:none; }
+[data-stage="3"] #es-body > :is(#es-source,h3:first-of-type,#es-cards,#es-rec,#es-status),
+[data-stage="4"] #es-body > :is(#es-chart,#es-detail,#es-legend,#es-pareto),
+:is([data-stage="9"],[data-stage="10"]) #es-body > #bc,
+[data-stage="10"] #es-body > :is(#es-actions,#es-files,#es-status,#tour-check) { display:block; }
+[data-stage="3"] #es-body > #es-cards { display:grid; }
+[data-stage="4"] #es-chart { max-width:1020px; margin:auto; }
+[data-stage="4"] #es-chart svg { max-height:42vh; }
+[data-stage="4"] #es-body > #es-legend { display:flex; }
+[data-stage="4"] #es-body > #es-legend button { margin:0; }
+[data-stage] #es-body > #bc { padding:0; margin:8px 0; border:0; }
+[data-stage] #bc-output > :not(#bc-result,#bc-status),[data-stage] #bc-controls > :not(.bc-grid),
+[data-stage] #bc > p,[data-stage] #bc-result button,[data-stage="10"] #bc-controls,
+[data-stage="10"] #es-actions > :is(#es-gantt,#es-orders),
+[data-stage="10"] #es-files > :is(#es-download,#es-list) { display:none; }
+[data-stage="10"] #es-body { display:flex; flex-direction:column; }
+[data-stage="10"] #bc { order:-1; }
+[data-stage="10"] #es-body > :is(#es-actions,#es-files) { display:flex; margin:5px 0; }
+[data-stage] #strategies { padding:15px; }
+[data-stage] #bc-result { padding:11px; }
+[data-stage] #bc-result strong { font-size:19px; }
+[data-stage] #ai-workflow .wf-grid { gap:16px; }
+[data-stage] #ai-workflow :is(.wf-line,small,td,th) { font-size:15px; }
+[data-stage] #ai-workflow .wf-math { font-size:21px; }
+[data-stage] #wf-content > article,[data-stage] .wf-pair article:first-child .wf-actions,
+[data-stage] .wf-head label,[data-stage="7"] .wf-pair { display:none; }
+:is([data-stage="5"],[data-stage="6"],[data-stage="8"]) #ai-workflow > :is(p,.wf-head),
+:is([data-stage="5"],[data-stage="6"],[data-stage="8"]) #wf-content > .wf-grid:first-child { display:none; }
+@media(max-width:800px) {
+  [data-stage] main,[data-stage] #ai-workflow { padding:8px; }
+  #tour-note:not(:empty),#tour-limits { padding:8px; font-size:14px; }
+  [data-stage] #ai-workflow :is(.wf-line,small,td,th) { font-size:13px; }
+  [data-stage="2"] .compare { min-width:0; }
+  [data-stage="2"] .compare :is(th,td) { width:25%; padding:6px 2px; font-size:12px; white-space:normal; overflow-wrap:anywhere; }
+  [data-stage="2"] .compare td small { display:none; }
+  [data-stage="2"] .compare [data-field] { white-space:normal; }
+  [data-stage="4"] #es-chart svg { max-height:none; }
+}
+[data-stage="3"] #es-rec a[href="#bc"] { display:none; }
+:is([data-stage="5"],[data-stage="6"]) #wf-content {
+  display:grid; grid-template-columns:2fr 3fr; gap:16px;
+}
+:is([data-stage="5"],[data-stage="6"]) #wf-content > .wf-grid:first-child,
+:is([data-stage="5"],[data-stage="6"]) #wf-content > .wf-pair { display:contents; }
+:is([data-stage="5"],[data-stage="6"]) #wf-content .wf-grid > article:not(:first-child) { display:none; }
+@media(max-width:800px) {
+  :is([data-stage="5"],[data-stage="6"]) #wf-content { grid-template-columns:1fr; gap:0; }
+  #tour.folded #jump { min-width:130px; flex-basis:140px; }
+  [data-stage="1"] #brief { display:none!important; }
+  [data-stage="1"] #core .kpi p { white-space:normal; }
+}

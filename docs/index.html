@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101c2d">
   <meta name="description" content="輪胎硫化智慧排程 AI 助理展示介面。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./demo.css">
   <title>M Factory｜智慧排程中樞</title>
   <style>
     :root {
@@ -446,6 +447,51 @@
       .top-actions .button { padding:7px; }
       .briefTitle span { overflow-wrap:anywhere; }
     }
+    #wf-nav { border:0; background:transparent; color:#c2cede; font-size:14px; min-height:46px;
+      display:flex; align-items:center; gap:12px; padding:0 13px; font-weight:550; border-radius:9px; white-space:nowrap; }
+    #wf-nav:hover { color:white; background:#ffffff14; }
+    #wf-nav[aria-current] { color:white; background:#22457d; box-shadow:inset 3px 0 #76a3ff; }
+    .sidebar { overflow-y:auto; }
+    #ai-workflow { min-width:0; padding:20px 26px 32px; line-height:1.55; font-size:14px; overflow-wrap:anywhere; }
+    #ai-workflow[hidden],main[hidden] { display:none; }
+    .wf-head,.wf-head>div,.wf-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .wf-head { justify-content:space-between; }
+    .wf-head h1 { font-size:21px; }
+    #ai-workflow p { margin:9px 0; white-space:pre-line; }
+    #ai-workflow>p,#ai-workflow small,#ai-workflow summary { color:var(--muted); font-size:13px; }
+    #ai-workflow small { display:block; margin-top:8px; }
+    #ai-workflow select { max-width:100%; background:white; padding:8px; border:1px solid #b9c8dd; border-radius:8px; }
+    .wf-grid { display:grid; grid-template-columns:1fr 1fr 1.18fr; gap:14px; }
+    .wf-pair { grid-template-columns:1.2fr 1fr; }
+    #ai-workflow .panel { padding:16px; margin:5px 0 9px; }
+    #ai-workflow h2 { display:flex; gap:9px; font-size:16px; margin-bottom:12px; align-items:center; }
+    #ai-workflow h2 span { font-size:12px; font-weight:700; color:#2455ac; }
+    .wf-tag,.wf-ok { display:inline-block; padding:3px 8px; background:var(--blue-soft); color:#214f9d; border-radius:5px; font-size:13px; }
+    .wf-ok,#ai-workflow .wf-math { background:var(--green-soft); color:#12634c; }
+    #ai-workflow .wf-math { font-weight:700; font-size:18px; padding:9px; border-radius:6px; }
+    #ai-workflow .wf-message { font-size:16px; line-height:1.8; padding:12px; border-radius:8px; background:var(--canvas); }
+    .wf-line { display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid var(--line); font-size:13px; }
+    .wf-line span { flex:none; color:var(--muted); }
+    .wf-line b { text-align:right; }
+    #ai-workflow summary { cursor:pointer; margin-top:12px; }
+    #ai-workflow pre { white-space:pre-wrap; font-size:12px; }
+    #ai-workflow table { width:100%; min-width:0; margin-top:10px; table-layout:fixed; }
+    #ai-workflow :is(th,td) { white-space:normal; padding:7px 3px; font-size:13px; text-align:right; }
+    #ai-workflow tr>:first-child { text-align:left; }
+    .wf-actions { margin:10px 0; }
+    @media(max-width:1050px) {
+      .wf-grid { grid-template-columns:1fr; gap:0; }
+      #ai-workflow { padding:14px; }
+      #wf-nav { font-size:13px; gap:6px; padding:0 9px; }
+    }
+    @media(max-width:500px) {
+      #ai-workflow .panel { padding:12px; }
+      #ai-workflow :is(th,td) { font-size:12px; padding:7px 1px; }
+      #ai-workflow tr>:first-child { width:18%; }
+      #ai-workflow tr>:last-child { width:33%; }
+      #ai-workflow td { word-break:keep-all; }
+      .wf-head label { display:grid; gap:4px; width:100%; }
+    }
   </style>
 </head>
 <body>
@@ -462,6 +508,7 @@
         <a href="#strategies"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="6" r="3"/></svg>企業策略</a>
         <a href="#schedule"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18 M6 6h8v2H6z M10 11h9v2h-9z M6 16h6v2H6z"/></svg>生產甘特圖</a>
         <a href="#events"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20z M12 10v4 M12 17v.2"/></svg>異常事件</a>
+        <button id="wf-nav" aria-controls="ai-workflow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6" rx="1"/><path d="M9 6h6a4 4 0 0 1 0 8H9a4 4 0 0 0-4 4h10"/><circle cx="18" cy="18" r="3"/></svg>AI 決策流程</button>
         <a href="#drafts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5z M9 9h6 M9 13h6 M9 17h4"/></svg>決策摘要</a>
         <a href="#orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13 M8 12h13 M8 19h13 M3 5h1 M3 12h1 M3 19h1"/></svg>工單管理</a>
         <a href="#exports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12 M7 10l5 5 5-5 M4 15v6h16v-6"/></svg>資料匯出</a>
@@ -469,10 +516,20 @@
       <div class="side-note"><b>靜態展示版</b>結果都是事先算好的模擬資料。這個網頁不會重新排程，也不會控制任何設備。</div>
     </aside>
 
+    <section id="ai-workflow" hidden aria-labelledby="wf-title">
+      <div class="wf-head">
+        <div><h1 id="wf-title" tabindex="-1">AI 決策流程</h1><strong class="wf-tag">真實 AI 模型紀錄回放</strong></div>
+        <button class="button primary" data-tour>開始展示</button>
+        <label>選擇訊息 <select id="wf-picker"></select></label>
+      </div>
+      <p>本頁展示既有模型解析紀錄、程式驗證及已保存的歷史排程結果，目前未進行即時模型推論。</p>
+      <div id="wf-content" aria-live="polite"></div>
+    </section>
     <main>
       <header class="topbar">
         <h1>排程總覽</h1>
         <div class="top-actions">
+          <button class="button primary" data-tour>開始展示</button>
           <span class="demo-chip">課程模擬資料 · 歷史回放</span>
           <button class="button" id="exportCsv">明細 CSV</button>
           <button class="button primary" id="seven">驗收 CSV · 七欄</button>
@@ -704,11 +761,14 @@
   <dialog id="confirm" aria-labelledby="confirmTitle">
     <h3 id="confirmTitle"></h3><ul id="confirmFacts"></ul>
     <p>歷史回放不會重新計算後續事件。確認後只會在這個瀏覽器記下你的選擇，不會發送摘要，也不會控制任何設備。</p>
-    <div><button class="button" type="button" id="confirmNo">拒絕方案</button><button class="button primary" type="button" id="confirmYes">確認採用</button></div>
+    <div><button class="button" type="button" id="cancelDecision">取消</button><button class="button" type="button" id="confirmNo">拒絕方案</button><button class="button primary" type="button" id="confirmYes">確認採用</button></div>
   </dialog>
   <div class="tip" id="tip" hidden></div>
   <div class="toast" id="toast" role="status"></div>
 
+  <script src="./demo.js"></script>
+  <script src="./workflow-data.js"></script>
+  <script src="./workflow.js"></script>
   <script src="./demo-data.js"></script>
   <script>
     (() => {
@@ -740,10 +800,26 @@
         plans[id] = { id, lastBatch:Math.max(...batches.map(b => b.end)), kpi: raw.kpi, orders, byNo, batches, keys: new Set(batches.map((b) => b.key)) };
       }
 
+      const presenting = window !== parent && new URLSearchParams(location.search).has('presentation');
+      const rehearsal = new Map();
+      const storage = presenting ? {
+        getItem: k=>rehearsal.get(k) ?? null,
+        setItem: (k,v)=>rehearsal.set(k,v),
+        removeItem: k=>rehearsal.delete(k)
+      } : {
+        getItem: k=>localStorage.getItem(k),
+        setItem: (k,v)=>localStorage.setItem(k,v),
+        removeItem: k=>localStorage.removeItem(k)
+      };
       const STORE = 'm-factory-curing-v2';
       let choices = {};
-      try { choices = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* 瀏覽器不允許儲存時，只在這次開啟期間有效 */ }
-      const save = () => { try { localStorage.setItem(STORE, JSON.stringify(choices)); } catch { /* 同上 */ } };
+      try { choices = JSON.parse(storage.getItem(STORE)) || {}; } catch { /* 瀏覽器不允許儲存時，只在這次開啟期間有效 */ }
+      if (typeof choices !== 'object' || Array.isArray(choices)) choices = {};
+      for (const [id,value] of Object.entries(choices)) {
+        const step = DATA.steps.find(s=>s.id===id);
+        if (!step?.choices.some(c=>value===c.plan || value==='!'+c.plan)) delete choices[id];
+      }
+      const save = () => { try { storage.setItem(STORE, JSON.stringify(choices)); } catch { /* 同上 */ } };
 
       const state = { step: DATA.steps[0], plan: DATA.steps[0].recommended, zoom: 'all', reader: '業務', picked: null };
       const isStart = () => state.step.id === 'START';
@@ -949,6 +1025,7 @@
         $('compareNote').textContent = '來源：outputs/curing/'+state.plan+'.csv ｜ 歷史回放固定承接 VNS 與各事件預設重排。採用或拒絕只記在本機，不會重算後續事件。';
       }
       const source = name => name === '模型' ? '<span class="pill ai">預錄 Qwen · 已核對</span>' : '<span class="pill">固定範本</span>';
+      $('cancelDecision').onclick=()=>$('confirm').close();
       function askAdopt(id) {
         $('confirmTitle').textContent = '採用「'+labelOf(id)+'」？';
         $('confirmFacts').innerHTML = fields.slice(0,6).map(f => {
@@ -1292,6 +1369,7 @@
       $('checkFile').onclick = () => exportCsv(true);
       const links = [...document.querySelectorAll('.nav a')];
       function markSection() {
+        if (!$('ai-workflow').hidden) return;
         const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight-2;
         // 頁尾兩個錨點可能停在同一捲動位置，此時保留使用者選取的區段。
         const endLink = location.hash === '#orders' && $('orders').getBoundingClientRect().top >= -12
@@ -1392,14 +1470,14 @@
         const key = ['mf-strategy-v1',model.experiment_id,scenario,model.dataset,model.baseline].join(':');
         let saved = memory.get(key), volatile = false;
         try {
-          if (!memory.has(key)) saved = JSON.parse(localStorage.getItem(key));
+          if (!memory.has(key)) saved = JSON.parse(storage.getItem(key));
         } catch { volatile = true; }
         function persist(record) {
           saved = record;
           memory.set(key,record);
           try {
-            if (record) localStorage.setItem(key,JSON.stringify(record));
-            else localStorage.removeItem(key);
+            if (record) storage.setItem(key,JSON.stringify(record));
+            else storage.removeItem(key);
           } catch { volatile = true; }
         }
         function usable(row) {
@@ -1561,6 +1639,17 @@
         function analyze() {
           const enabled=$('bc-vip').checked, full=$('bc-full').checked;
           const overall=basis($('bc-overall').value), vip=enabled?basis($('bc-a').value):null;
+          // Retain the decision, but require a fresh eligibility check before export.
+          const chosen=presenting && adopted();
+          function decisionStatus(state) {
+            if (chosen) $('es-status').textContent='已模擬採用 '+chosen.name+' · '+saved.adopted_at+
+              ' · '+saved.experiment_id+' · '+saved.schedule_fingerprint.slice(0,8)+' ｜ '+state+
+              (saved.decision_reason?' · '+saved.decision_reason:'');
+          }
+          if (presenting) {
+            $('es-adopt').disabled=$('es-saved').disabled=true;
+            decisionStatus('限制無效，暫停下載');
+          }
           const invalid=overall===null || (enabled && vip===null);
           $('bc-overall').setAttribute('aria-invalid',String(overall===null));
           $('bc-a').setAttribute('aria-invalid',String(enabled && vip===null));
@@ -1575,6 +1664,13 @@
           const assessed=candidates.map(c=>assess(c,overall,vip,full));
           const pool=assessed.filter(c=>c.legal && c.important);
           const passed=pool.filter(c=>c.meets), winners=lowest(passed);
+          if (presenting) {
+            const allowed = event && passed.some(c=>c.row.id===view.value && usable(c.row));
+            $('es-adopt').disabled=!allowed;
+            $('es-saved').disabled=!allowed || chosen?.id!==view.value;
+            decisionStatus(!passed.some(c=>c.row.id===chosen?.id) ? '不符合目前限制，暫停下載' :
+              allowed && chosen?.id===view.value ? '符合目前限制' : '請切回已採用方案再下載');
+          }
           const fixed='A 級門檻'+(enabled?' '+percent(vip):'關閉')+' · 零違規 · '+(full?'要求零未排產':'允許未排產');
           const maximum=(list,key)=>list.length ? percent(Math.max(...list.map(c=>ceiling(c[key])))) : '沒有合格基礎班表';
           const cards=groups(winners).map(group=>{
@@ -1672,7 +1768,7 @@
             $(id).onclick=()=>{ syncWorkspace(next); $(anchor).scrollIntoView(); };
           }
           $('es-adopt').onclick=()=>{
-            if (!usable(row)) return;
+            if ($('es-adopt').disabled || !usable(row)) return;
             const info=[title+' ｜ 主管偏好 '+pref.name,'系統推薦 '+(rec?.name || '無可用推薦')+' ｜ 即將採用 '+row.name,
               ...[fields[0],fields[1],fields[2],fields[6],fields[7],fields[3],fields[4]].map(f=>describe(row,f))];
             if (rec && rec!==row) info.push('所選班表與推薦不同，請確認取捨。');
@@ -1683,7 +1779,7 @@
           };
           $('es-cancel').onclick=()=>$('es-modal').close();
           $('es-confirm').onclick=()=>{
-            if (!$('es-modal').open || !usable(row)) return;
+            if (!$('es-modal').open || !usable(row) || $('es-adopt').disabled) return;
             persist({experiment_id:model.experiment_id,event_id:model.event_id,preferred_strategy:pref.id,
               recommended_strategy:rec?.id || null,adopted_strategy:row.id,schedule_fingerprint:row.fingerprint,
               adopted_at:new Date().toISOString(),decision_reason:$('es-reason').value.trim()});
@@ -1880,7 +1976,43 @@
       $('es-scenario').oninput=e=>initEnterprise(e.target.value==='E03'?DATA.enterpriseE03:DATA.enterprise,e.target.value,true);
       initEnterprise(DATA.enterprise);
       goTo(state.step.id);
-      markSection();
+      const workflow = $('ai-workflow'), dashboard = document.querySelector('main');
+      const showHistory = m => {
+        goTo(m.event);
+        if (state.plan!==m.plan) { state.plan=m.plan; renderAll(); }
+      };
+      const renderWorkflow = window.setupWorkflow?.({
+        data: DATA, plans, selected:id=>choices[id], notify,
+        open(m,target) { showHistory(m); location.hash=target; },
+        adopt(m) { showHistory(m); askAdopt(m.plan); },
+        undo(m) { delete choices[m.event]; save(); renderAll(); notify('已撤銷採用'); },
+        download(p,id) { saveCsv(csvRows(true,p),id+'_history_schedule.csv'); }
+      });
+      function route() {
+        if (location.hash==='#demo' || window.demoOpen?.()) return;
+        const active=location.hash==='#ai-workflow';
+        const leaving=!workflow.hidden && !active;
+        workflow.hidden=!active;
+        dashboard.hidden=active;
+        if (active) {
+          links.forEach(a=>a.removeAttribute('aria-current'));
+          $('wf-nav').setAttribute('aria-current','page');
+          if (renderWorkflow) renderWorkflow();
+          else $('wf-content').textContent='工作台資料未載入，請返回排程總覽。';
+          scrollTo({top:0,behavior:'instant'});
+          $('wf-title').focus({preventScroll:true});
+        } else {
+          $('wf-nav').removeAttribute('aria-current');
+          if (leaving) ($(location.hash.slice(1)) || $('top')).scrollIntoView({behavior:'instant'});
+          markSection();
+        }
+      }
+      $('wf-nav').onclick=()=>{location.hash='ai-workflow';route();};
+      addEventListener('hashchange',route);
+      route();
+      if (presenting) {
+        window.demoBridge = {goTo,renderWorkflow,workflow,dashboard,plans, data:DATA};
+      } else window.mountDemo?.();
     })();
   </script>
 </body>

@@ -1,0 +1,388 @@
+{
+  "pr": 8,
+  "commit": "e098cb88fcbe48f89eda63f3a5d6c6b23e48e64e",
+  "file": "src/ui/model_replies.json",
+  "sha256": "84fcf096fd12cb9d23760146e8131cf00fa5058dd5177c814b3e921bb8c9a9fa",
+  "model": "Qwen（依 PR #8，原檔未記錄模型版本）",
+  "version": 1,
+  "replies": {
+    "00a044e16c9ca4d8": {
+      "kind": "report",
+      "reason": "此訊息為設備課針對 C12 事件的回覆，確認已派員處理並說明無需重複開單，屬於向同事回報現場狀況。"
+    },
+    "0b17d2e9d28e8b50": {
+      "arrival_time": null,
+      "customer_type": "OE車廠",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "這是尚未下單的預測資訊，非新的變動。",
+      "size": null,
+      "version": null
+    },
+    "0bc383f0154e614d": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": 12,
+      "down_until": "2026-12-15 21:00",
+      "due_time": null,
+      "event_type": "機台故障",
+      "hours_from": "不明",
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": "C12",
+      "quantity": null,
+      "reason": "機台發生異常需停機維修，是新的變動。",
+      "size": null,
+      "version": null
+    },
+    "0bd8e327958448bd": {
+      "arrival_time": "2026-12-20 07:00",
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "物料到貨延遲",
+      "hours_from": null,
+      "lot_id": "LOT0023",
+      "order_id": null,
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "物料到貨時間比原定時間晚，是新的變動。",
+      "size": null,
+      "version": null
+    },
+    "1159f580567356c4": {
+      "arrival_time": null,
+      "customer_type": "OE車廠",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO26120045",
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "詢問工單進度，未提及新的變動或停機時間改變。",
+      "size": null,
+      "version": null
+    },
+    "1c982b8748307e11": {
+      "kind": "report",
+      "reason": "業務回報經銷商補貨小單需求並詢問能否與現有訂單合併生產。"
+    },
+    "1cbb239b8012d28b": {
+      "kind": "report",
+      "reason": "發送者向同事回報 LOT0023 鋼絲簾布已於指定時間到廠入庫且數量無誤的事項。"
+    },
+    "1ce25a3f35a748e8": {
+      "kind": "report",
+      "reason": "外銷業務回報歐洲經銷商追加訂單需求，要求趕上特定日期結關的櫃子。"
+    },
+    "2cdbb44fd933a8fd": {
+      "kind": "report",
+      "reason": "業務回報車廠乙下個月預測量可能增加 15% 的現場資訊給生管知悉。"
+    },
+    "2f8074247650e37d": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "品保課提醒抽檢比例調整及 X 光站忙碌狀況，明確表示不影響硫化排程，屬於不需重排的情況。",
+      "size": null,
+      "version": null
+    },
+    "3316982e6091222c": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": 16,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "機台故障",
+      "hours_from": "不明",
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": "C20",
+      "quantity": null,
+      "reason": "硫化機C20發生溫控異常停機，且預估停機時數為16小時，是新的變動。",
+      "size": null,
+      "version": null
+    },
+    "3339e50d8ba2eeb3": {
+      "kind": "report",
+      "reason": "成品倉回報 WO26120172 訂單備庫數量需調整為原數值的一半，並告知倉庫現仍有庫存。"
+    },
+    "3867da0fa97c1c2c": {
+      "kind": "report",
+      "reason": "業務回報物流車隊標案得標訊息並提供訂單細節"
+    },
+    "4074fb4009ec38ef": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": "C12",
+      "quantity": null,
+      "reason": "對先前通報的機台故障事件進行回覆或補充，時間與停機時數未改變。",
+      "size": null,
+      "version": null
+    },
+    "4321f0f10a4992ee": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "僅為一般人力提醒，無工單、機台或物料變動，不需重排。",
+      "size": null,
+      "version": null
+    },
+    "46c1192ffa8571ae": {
+      "kind": "report",
+      "reason": "品保課通知生管因節假日排休導致人力不足，需特別注意現場人力配置。"
+    },
+    "55080cbd7448002d": {
+      "arrival_time": null,
+      "customer_type": "外銷",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": "2026-12-21 15:00",
+      "event_type": "交期提前",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO26120007",
+      "pattern": "EC1",
+      "press": null,
+      "quantity": 40,
+      "reason": "已存在的工單交期被要求提前，是新的變動。",
+      "size": "165/65R13",
+      "version": "美規版"
+    },
+    "573ac65a09d67207": {
+      "kind": "report",
+      "reason": "品保課通知 UHP3 系列抽檢比例調整及 X 光站狀況，屬於向同事回報現場資訊。"
+    },
+    "6058d6368f6af171": {
+      "arrival_time": "2026-12-20 07:00",
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": "LOT0023",
+      "order_id": null,
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "物料到貨時間與先前通報一致，僅為補登資料，沒有新的變動。",
+      "size": null,
+      "version": null
+    },
+    "67c7781858acda18": {
+      "kind": "report",
+      "reason": "採購課回報鋼絲簾布因船期問題將延誤到貨，需通知生管調整排程。"
+    },
+    "7b38b57c6b12df28": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "不需重排",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": null,
+      "quantity": null,
+      "reason": "原定保養已完成且無停機影響，不需重排。",
+      "size": null,
+      "version": null
+    },
+    "85d34a93abd2a8e3": {
+      "kind": "report",
+      "reason": "設備課回報 C05 機台昨日保養已完成並歸還生產線，屬於現場狀況回報。"
+    },
+    "8c823973f419aef4": {
+      "kind": "report",
+      "reason": "業務回報車廠甲臨時追加訂單並請求生管協助插單。"
+    },
+    "8c871573ede52cb7": {
+      "arrival_time": null,
+      "customer_type": "OE車廠",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": "2026-12-25 07:00",
+      "event_type": "急單插單",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO2612R005",
+      "pattern": "SUV4",
+      "press": null,
+      "quantity": 200,
+      "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+      "size": "235/60R18",
+      "version": "標準版"
+    },
+    "8cddb5b6e46b13b4": {
+      "arrival_time": null,
+      "customer_type": "OE車廠",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": "2026-12-16 07:00",
+      "event_type": "急單插單",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO2612R001",
+      "pattern": "TC2",
+      "press": null,
+      "quantity": 360,
+      "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+      "size": "215/55R16",
+      "version": "車廠配套版"
+    },
+    "93702ef3b4ca5ada": {
+      "kind": "report",
+      "reason": "業務詢問訂單 WO26120045 的預計完成時間以回應客戶出貨日需求"
+    },
+    "ae52210cca60f114": {
+      "arrival_time": null,
+      "customer_type": "外銷",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": "2026-12-18 15:00",
+      "event_type": "急單插單",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO2612R002",
+      "pattern": "UHP3",
+      "press": null,
+      "quantity": 480,
+      "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+      "size": "225/45R17",
+      "version": "標準版"
+    },
+    "b4e7bbef07a30e7b": {
+      "arrival_time": null,
+      "customer_type": "替換市場",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": "2026-12-24 15:00",
+      "event_type": "急單插單",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO2612R004",
+      "pattern": "LT6",
+      "press": null,
+      "quantity": 300,
+      "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+      "size": "215/65R16C",
+      "version": "標準版"
+    },
+    "b5b3e623fb59dd7d": {
+      "arrival_time": null,
+      "customer_type": "替換市場",
+      "down_hours": null,
+      "down_until": null,
+      "due_time": "2026-12-18 23:00",
+      "event_type": "急單插單",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO2612R003",
+      "pattern": "TC2",
+      "press": null,
+      "quantity": 60,
+      "reason": "客戶新增一張有數量與交期的工單，是新的變動。",
+      "size": "215/55R16",
+      "version": "美規版"
+    },
+    "b8bde8f28ca0546f": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "機台故障",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": null,
+      "pattern": null,
+      "press": "C20",
+      "quantity": null,
+      "reason": "機台剛發生異常而停機，是新的變動。",
+      "size": null,
+      "version": null
+    },
+    "c256b98a28ce4e12": {
+      "kind": "report",
+      "reason": "外銷業務詢問 WO26120007 訂單能否提前至 12/21 下午 3 點前完工。"
+    },
+    "d1df618544a6699d": {
+      "kind": "report",
+      "reason": "業務回報車廠丙追加訂單並詢問因模具數量限制的最早可生產日期"
+    },
+    "d42cb0fe74f6e420": {
+      "kind": "report",
+      "reason": "夜班班長回報 C20 訂單已掛停機牌並指示暫勿拆卸模具，屬於現場狀況回報與作業請求。"
+    },
+    "e0e8ed9ebb252e99": {
+      "arrival_time": null,
+      "customer_type": null,
+      "down_hours": null,
+      "down_until": null,
+      "due_time": null,
+      "event_type": "訂單減量",
+      "hours_from": null,
+      "lot_id": null,
+      "order_id": "WO26120172",
+      "pattern": null,
+      "press": null,
+      "quantity": 160,
+      "reason": "已存在的工單數量要減少，是新的變動。",
+      "size": null,
+      "version": null
+    },
+    "e6123be6d4c3336a": {
+      "kind": "report",
+      "reason": "夜班班長回報 C20 因溫控異常及待料導致停機約 16 小時。"
+    },
+    "ea5e870c50eeaf62": {
+      "kind": "report",
+      "reason": "硫化課班長回報 C12 膠囊破裂導致停機維修及預計復工時間"
+    }
+  }
+}
