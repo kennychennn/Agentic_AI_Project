@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <title>M Factory｜排程 Agent</title>
+  <style>
+    /* 顏色與圓角沿用 index.html */
+    :root {
+      --navy:#101c2d; --ink:#1a2a40; --muted:#53657d; --line:#e5eaf1; --canvas:#f4f6f9; --blue:#386be8; --blue-soft:#edf3ff;
+      --green:#1d7a63; --green-soft:#e9f7f2; --amber:#9a5d12; --amber-soft:#fff5e8; --red:#b5413f; --red-soft:#fff0ef;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+      color:var(--ink); font-size:16px;
+    }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    html, body { height:100%; }
+    body { margin:0; background:var(--canvas); font-variant-numeric:tabular-nums; display:flex; flex-direction:column; }
+    button, input { font:inherit; color:inherit; }
+    button { cursor:pointer; } button:disabled { cursor:default; opacity:.5; }
+    h1, h2, h3, p, ul { margin:0; }
+    :focus-visible { outline:3px solid #8eacec; outline-offset:2px; }
+
+    header { background:var(--navy); color:#fff; display:flex; align-items:center; gap:14px; padding:12px 24px; }
+    header h1 { font-size:18px; } header a { color:#c9d8f3; margin-left:auto; font-size:14px; }
+    .model { font-size:13px; color:#b7c6dc; display:flex; align-items:center; gap:7px; }
+    .model::before { content:""; width:8px; height:8px; border-radius:50%; background:#d99a3c; }
+    .model.ready::before { background:#4cc39f; }
+
+    .now { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; }
+    .events { display:flex; gap:6px; overflow-x:auto; padding:2px; margin:-2px; }
+    .events button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 13px; font-size:14px; white-space:nowrap; }
+    .events button:hover { border-color:#9db4e7; }
+    .events button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+    .now h2 { font-size:20px; line-height:1.4; margin-top:11px; }
+    .now p { color:var(--muted); font-size:14px; margin-top:3px; }
+
+    main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(340px,5fr) 7fr; gap:16px; padding:16px 24px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; min-width:0; min-height:0; display:flex; flex-direction:column; }
+
+    #log { flex:1; min-height:0; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:12px; }
+    .me { align-self:flex-end; max-width:88%; background:var(--blue); color:#fff; padding:9px 14px; border-radius:14px 14px 3px 14px; line-height:1.55; overflow-wrap:anywhere; }
+    .bot { align-self:flex-start; max-width:96%; line-height:1.6; overflow-wrap:anywhere; }
+    .bot .say { background:#f3f6fa; padding:10px 14px; border-radius:3px 14px 14px 14px; }
+    .bot .say.warn { background:var(--amber-soft); } .bot .say.error { background:var(--red-soft); }
+    .bot .say ul { padding-left:20px; margin-top:6px; font-size:14px; } .bot .say li + li { margin-top:5px; }
+    .steps { list-style:none; padding:0; font-size:14px; color:var(--muted); display:grid; gap:4px; }
+    .steps + .say { margin-top:8px; }
+    .steps li { display:grid; grid-template-columns:18px 1fr; gap:6px; }
+    .steps li::before { content:"✓"; color:var(--green); font-weight:700; }
+    .steps li.running::before { content:""; width:11px; height:11px; margin-top:6px; border:2px solid #c3d1ec; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
+    .steps b { color:var(--ink); font-weight:600; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion:reduce) { .steps li.running::before { animation:none; } }
+
+    .ask { border-top:1px solid var(--line); padding:12px 16px 14px; }
+    .chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; }
+    .chips button { border:1px solid #cddaf5; background:var(--blue-soft); color:#234fb5; border-radius:8px; padding:6px 11px; font-size:14px; text-align:left; }
+    .chips button:hover:enabled { border-color:var(--blue); }
+    .ask form { display:flex; gap:8px; }
+    .ask input { flex:1; min-width:0; border:1px solid #bccadd; border-radius:8px; padding:10px 12px; }
+    .button { border:1px solid #c6d2e2; background:#fff; border-radius:8px; padding:10px 16px; font-weight:600; white-space:nowrap; }
+    .button:hover:enabled { border-color:var(--blue); color:var(--blue); }
+    .button.primary { background:var(--blue); border-color:var(--blue); color:#fff; } .button.primary:hover:enabled { background:#2c5bd0; color:#fff; }
+
+    .answer { padding:24px 26px; overflow-y:auto; }
+    .empty { margin:auto; text-align:center; color:var(--muted); max-width:24em; line-height:1.8; padding:24px; }
+    .empty b { display:block; color:var(--ink); font-size:19px; }
+    .pair { color:var(--muted); font-size:15px; }
+    .lead { font-size:23px; font-weight:650; line-height:1.55; margin:8px 0 6px; text-wrap:pretty; }
+    .by { font-size:13px; color:var(--muted); }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0 16px; }
+    .metric { border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; }
+    .metric h3 { font-size:14px; font-weight:600; color:var(--muted); }
+    .metric strong { display:block; font-size:27px; line-height:1.35; margin:3px 0; }
+    .metric p { font-size:14px; color:var(--muted); line-height:1.5; }
+    .metric .mark { font-weight:700; } .good .mark { color:var(--green); } .bad .mark { color:var(--red); }
+    .cost { background:var(--amber-soft); border-radius:10px; padding:12px 16px; line-height:1.65; color:#6d430d; }
+    .cost.none { background:var(--green-soft); color:#15604e; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:18px; }
+    .chosen { color:var(--green); font-weight:700; }
+
+    dialog { border:0; border-radius:14px; padding:0; width:min(1080px,94vw); max-height:88vh; color:var(--ink); }
+    dialog::backdrop { background:#101c2d80; }
+    .dhead { position:sticky; top:0; z-index:2; background:#fff; display:flex; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid var(--line); }
+    .dhead h2 { font-size:18px; margin-right:auto; } .dbody { padding:18px 22px 24px; }
+    .dbody h3 { font-size:16px; } .dbody h3 ~ h3 { margin-top:26px; } .dbody > p { color:var(--muted); font-size:14px; margin:4px 0 12px; line-height:1.6; }
+    .lane { display:grid; grid-template-columns:44px 1fr; align-items:center; font-size:14px; }
+    .track { position:relative; height:24px; border-bottom:1px solid var(--line); }
+    .axis .track { height:20px; border:0; } .axis span { position:absolute; font-size:12px; color:var(--muted); }
+    .bar { position:absolute; top:4px; height:16px; border-radius:3px; background:#c7d2e0; min-width:2px; border-right:1px solid #fff; }
+    .bar.moved { background:var(--blue); } .bar.late { background:#d0453f; } .bar.target { background:var(--navy); }
+    .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:10px 0 0 44px; }
+    .legend i { display:inline-block; width:14px; height:11px; border-radius:3px; margin-right:5px; }
+    .table { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:14px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; } th { color:var(--muted); font-weight:600; }
+    td.late { color:var(--red); font-weight:600; }
+
+    .offline { margin:auto; max-width:34em; padding:30px; line-height:1.8; }
+    .offline code { display:block; background:var(--navy); color:#e6eefb; padding:12px 14px; border-radius:8px; margin:10px 0; overflow-x:auto; }
+    @media (max-width:900px) {
+      body { height:auto; } main { grid-template-columns:minmax(0,1fr); padding:12px; gap:12px; }
+      header, .now { padding-left:14px; padding-right:14px; } header { flex-wrap:wrap; }
+      #log { max-height:46vh; min-height:150px; } .answer { padding:18px 16px; } .lead { font-size:19px; } .metric strong { font-size:21px; } .metric { padding:11px 12px; }
+    }
+  .say{white-space:pre-line;overflow-wrap:anywhere}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #dbe5ef;font-size:14px;line-height:1.6}
+    .row button{flex:none}.ok{color:#096957}.info{background:#edf5ff;border-radius:12px;padding:14px;line-height:1.65;font-size:14px;overflow-wrap:anywhere;white-space:pre-line;margin-bottom:12px}
+    .bot .by {display:block; margin: .3rem 0; line-height:1.55}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>M Factory 排程 Agent</h1>
+    <span class="model" id="model" role="status">連線中</span>
+    <a href="./index.html" target="_blank" rel="noopener">完整報表</a>
+  </header>
+
+  <section class="now" id="now" hidden>
+    <div class="events" id="events" role="group" aria-label="選擇事件"></div>
+    <h2 id="title"></h2>
+    <p id="origin"></p><button class="button" id="saveReplies" type="button">儲存本頁回答紀錄</button><p id="queryContext" class="by" aria-live="polite"></p>
+  </section>
+
+  <main id="app" hidden>
+    <section class="card" aria-label="和 Agent 對話">
+      <div id="log" role="log" aria-live="polite" tabindex="0"></div>
+      <div class="ask">
+        <div class="chips" id="chips" aria-label="建議問題"></div>
+        <form id="form">
+          <input id="text" maxlength="500" autocomplete="off" aria-label="輸入問題或現場狀況" placeholder="詢問班表、比較策略或調整營運限制">
+          <button class="button primary" id="send">送出</button>
+        </form>
+      </div>
+    </section>
+    <section class="card" aria-label="這次的答案"><div class="answer" id="answer" aria-live="polite"></div></section>
+  </main>
+
+  <div class="offline card" id="offline" hidden>
+    <h2>這一頁要在電腦上啟動 Agent 才能使用</h2>
+    <p>請在專案根目錄執行下列命令，再以瀏覽器開啟 http://127.0.0.1:8350/agent.html。</p>
+    <code>python joint_trial.py</code>
+  </div>
+
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="dhead"><h2 id="detailTitle"></h2><a class="button" id="csv" style="text-decoration:none">下載班表 CSV</a><button class="button" id="close">關閉</button></div>
+    <div class="dbody" id="detailBody"></div>
+  </dialog>
+
+  <script>
+    const display = t => typeof t === 'string' ? t.replaceAll('急單優先','VIP 優先') : t;
+    const $ = id => document.getElementById(id);
+    const el = (tag, props = {}, ...children) => {
+      // 一律用文字節點，使用者輸入與模型文字不會被當成 HTML
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children.map(display)); return node;
+    };
+    const gap = name => (/^[A-Z]/.test(name) ? ' ' : '') + name;    // 中文接英文時空一格
+    let state = null, answer = null, busy = false, queried = '';
+    // Local evidence only. No session identifier, prompts, trace or schedule export.
+    const rendered = [];
+    function saveReplies(){
+      const file = new Blob([JSON.stringify(rendered,null,2)],{type:'application/json'});
+      const link = el('a',{href:URL.createObjectURL(file),download:'visible-replies.json'});
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    }
+
+    async function api(path, body) {
+      const response = await fetch('/api/' + path, body && {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body,seq:state.seq})});
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || '連線失敗');
+      return response;
+    }
+
+    function renderState() {
+      $('queryContext').textContent = [state.adopted?'目前已採用方案　'+display(state.adopted_name):'',
+        queried?'本輪查詢方案　'+display(queried):''].filter(Boolean).join(' · ');
+      const label = s => s.id === 'START' ? '初始' : s.id;
+      $('events').replaceChildren(...state.scenarios.map(s => {
+        const b = el('button', {type:'button', disabled:busy, onclick:() => choose(s.id)}, label(s) + ' ' + s.kind + (s.adopted ? ' ✓' : ''));
+        if (s.id === 'START') b.textContent = '初始排程' + (s.adopted ? ' ✓' : '');
+        b.setAttribute('aria-pressed', s.id === state.scenario); return b;
+      }));
+      const tab = $('events').querySelector('[aria-pressed=true]');
+      $('events').scrollLeft = tab.offsetLeft - $('events').offsetLeft - 120;     // 新事件排在最後，捲到看得見
+      $('title').textContent = display(state.title);
+      $('origin').textContent = `${state.at} ${state.scenario === 'START' ? '開始' : '發生'}。比較的起點：${display(state.origin)}`;
+      const examples = ['目前有哪些排程方案可以選？','目前的整體準時率是多少？','請比較VIP優先','為什麼成本優先的換線時間最短，但是準時率卻最低？'];
+      if (state.scenario==='E03') examples.push('整體準時率至少95%，A級至少85%。','整體放寬至93%，其他條件維持不變。');
+      if (state.adopted) examples.push('12月15日下午3點C07故障停機3小時。');
+      $('chips').replaceChildren(...examples.map(text => el('button', {type:'button', disabled:busy, onclick:() => ask(text)}, text)));
+      $('send').disabled = busy;
+    }
+
+    async function control(path) {
+      try { state=await (await api(path,{})).json(); if(path==='dismiss')answer=null;
+        renderState();renderAnswer();say(path==='cancel'?'已取消採用，下載權限失效':'已撤回待澄清操作，請核對限制');
+      } catch(e){say(e.message,'error')}
+    }
+    const btn=(text,onclick)=>el('button',{className:'button',disabled:busy,onclick},text);
+    const goals = {change_min:'換線時間最短', delay_h:'累計延遲最少', modified:'既有工單改動最少',
+      overall_pct:'整體準時率最高', a_pct:'A 級準時率最高'};
+    const counts = c => `共影響 ${c.affected} 張｜新增 ${c.added} 張、既有變動 ${c.moved} 張（其中完工時間改變 ${c.finish} 張）`;
+    const ms = t => Date.parse(t.replace(' ', 'T') + ':00Z');
+    function eventTable(u) {
+      const rows = [];
+      const number = (label, get, decimals=0, unit='') => {
+        const b=get(u.before), a=get(u.after), delta=a-b;
+        const fmt=x=>x.toLocaleString('zh-TW',{minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+        rows.push([label,fmt(b)+unit,fmt(a)+unit,delta===0?'持平':(delta>0?'+':'')+fmt(delta)+(unit?' 百分點':'')]);
+      };
+      number('整體準時率',v=>100*v.kpi.準時工單數/v.kpi.工單數,2,'%');
+      if(u.before.a_total && u.after.a_total)number('A 級準時率',v=>100*v.a_on/v.a_total,2,'%');
+      number('累計延遲（小時）',v=>v.kpi.延遲總時數,1);
+      number('換線（分鐘）',v=>v.kpi.換線總分鐘);
+      for(const [id,[status,end]] of Object.entries(u.after.rush)){
+        const [old,start]=u.before.rush[id];
+        const hours=(ms(end)-ms(start))/36e5;
+        rows.push(['急單 '+id,old+' '+start,status+' '+end,hours===0?'完工不變':(hours<0?'提前 ':'延後 ')+Math.abs(hours).toFixed(1)+' 小時']);
+      }
+      for(const [name,n] of [['改動既有工單',u.affected.length],['新增延遲',u.newly_late.length],['恢復準時',u.recovered.length]]){
+        rows.push([name,'基準',n+' 張','+'+n]);
+      }
+      number('生產批次',v=>v.kpi.批次數);
+      rows.push(['停機區間占用工單',u.overlap_before.length,u.overlap_after.length,u.overlap_after.length-u.overlap_before.length]);
+      return el('div',{className:'table'},el('table',{},
+        el('thead',{},el('tr',{},...['指標','事件前','事件後','差異'].map(v=>el('th',{},v)))),
+        el('tbody',{},...rows.map(row=>el('tr',{},...row.map(v=>el('td',{},v)))))));
+    }
+
+    function renderAnswer() {
+      const box = $('answer');
+      const d=state.decision, u=state.audit;
+      if(state.pending){
+        box.replaceChildren(el('p',{className:'info'},'待澄清 · '+(d?.message||'請撤回不完整事件，再確認父表並提供完整時間。')),btn('撤回待澄清操作',()=>control('dismiss')));return;
+      }
+      if(!answer && d?.candidates){
+        const good=d.feasible_candidates;
+        box.replaceChildren(el('p',{className:'lead'},'正式班表 · 營運限制篩選 · '+good.length+' / '+d.candidates.length+' 合格'),
+          el('div',{className:'info'},'整體 ≥ '+(d.constraints.overall_pct??'不限')+'　A 級 ≥ '+(d.constraints.a_pct??'不限')+'　單位 %｜'+(goals[d.objective]||'僅比較'),
+          el('br'),d.candidate_set_id+' · '+d.source_fingerprint.slice(0,12)+' · v'+state.seq),
+          ...d.candidates.map(c=>el('div',{className:'row'},el('div',{},el('b',{className:good.includes(c.strategy)?'ok':''},c.name+(good.includes(c.strategy)?' ✓ 合格':' · 未達標')+(d.recommended_strategies.includes(c.strategy)?' · 推薦':'')),el('br'),
+            '準時 '+c.on+'/'+c.total+'（'+(100*c.on/c.total).toFixed(2)+'%）'+'　A '+c.a_on+'/'+c.a_total+'　換線 '+c.change_min+' 分　延遲 '+c.delay_h+' h'),
+            btn('預覽',()=>ask('請比較'+c.name.replaceAll(' ',''))))));
+        if(!good.length)for(const [key,v] of Object.entries(d.relaxation_suggestions||{})){
+          const label={overall_pct:'整體',a_pct:'A 級'}[key];
+          if(label && v.suggested_pct && v.feasible_candidates?.length){
+            const change=label+'調整至'+v.suggested_pct+'%';
+            box.append(btn(change+'，保留其他限制',()=>ask(change)));
+          }
+        }
+        box.append(el('p',{className:'by'},'VIP 優先保障 A 級，包含急單。百分比顯示至小數兩位，門檻依實際張數判定。'));
+        if(state.adopted)box.append(btn('取消採用',()=>control('cancel')));
+        box.scrollTop=0;return;
+      }
+      if(!answer && state.adopted){box.replaceChildren(el('p',{className:'info'},'模擬採用 · '+state.adopted_name),btn('重新預覽',()=>ask('請比較'+state.adopted_name)),btn('取消採用',()=>control('cancel')));return;}
+      if (!answer) {
+        box.replaceChildren(el('div', {className:'empty'}, el('b', {}, '想先看哪個方案？'),
+          '直接說你在意什麼，例如急單準時、少換線，或少動現場班表。Agent 會找出方案並和人工做法比較。'));
+        return;
+      }
+      const a = answer, adopted = state.adopted === a.plan;
+      const metrics = a.metrics.map(m => el('div', {className:'metric ' + m.tone}, el('h3', {}, m.name), el('strong', {}, m.value),
+        el('p', {}, el('span', {className:'mark'}, m.tone === 'good' ? '較好　' : m.tone === 'bad' ? '較差　' : ''), `${a.other} ${m.other}`)));
+      const adopt = adopted ? el('span', {className:'chosen'}, `✓ 已採用${gap(a.name)}`)
+        : el('button', {className:'button primary', disabled:busy || !a.adoptable, onclick:adoptPlan}, `採用${gap(a.name)}`);
+      box.replaceChildren(
+        el('p', {className:'pair'}, `${a.name}，和${a.other}比較`),
+        el('p', {className:'lead'}, a.headline),
+        el('p', {className:'by'}, a.summary_origin || '程式整理'),
+        ...(a.detail.counts?[el('p',{className:'info'},counts(a.detail.counts))]:[]),
+        ...(a.plan==='vip_first'?[el('p',{className:'by'},'VIP 優先保障 A 級，包含急單。')]:[]),
+        u && a.plan==='vip_first' && a.other==='事件前班表' ? eventTable(u) : el('div', {className:'metrics'}, ...metrics),
+        el('p', {className:'cost' + (a.costs.length ? '' : ' none')}, a.costs.length ? `要付出的代價　${a.costs.slice(0, 2).join('；')}` : '和比較對象相比，沒有較差的項目。'),
+        el('div', {className:'actions'}, adopt, el('button', {className:'button', onclick:openDetail}, '看細節'),
+          el('span', {className:'by'}, adopted ? '只記錄模擬決策，不會控制設備' : '採用前不會改變任何班表')));
+      if(adopted)box.append(btn('取消採用',()=>control('cancel')));
+      if(d?.source_fingerprint)box.prepend(el('p',{className:'by'},d.candidate_set_id+' · '+d.source_fingerprint.slice(0,12)+' · v'+state.seq+' · 模擬主管確認'));
+      if(u && a.plan==='vip_first')box.prepend(el('div',{className:'info'},'重排完成 · 教師檢核通過 · '+u.duration_minutes+' 分鐘\n父表 '+u.parent_scene+' '+({vip_first:'VIP 優先',delivery_first:'交期優先',cost_first:'成本優先',balanced:'平衡策略',stability_first:'穩定優先'}[u.parent_strategy]||'主管採用')+' · '+u.parent_sha.slice(0,12)+' → '+u.child_sha.slice(0,12)+'\n受影響 '+u.affected.join('、')+' · 新增延遲 '+u.newly_late.length+'\n'+Object.entries(u.after.rush).map(([id,v])=>id+' '+v.join(' ')).join('\n')));
+      box.scrollTop = 0;
+    }
+
+    const scroll = () => { $('log').scrollTop = $('log').scrollHeight; };
+    function setBusy(on) { busy = on; renderState(); renderAnswer(); }
+
+    async function choose(id) {
+      if (busy) return;
+      try { state = await (await api('event', {id})).json(); } catch (error) { return say(error.message, 'error'); }
+      answer = null; queried=''; rendered.length=0; $('log').replaceChildren(); renderState(); renderAnswer(); greet();
+    }
+    function greet() {
+      say(state.scenario === 'START' ? '這是還沒發生事件的兩週計畫。想比較哪種排法？' : `${state.title}。你想怎麼處理？`);
+    }
+    function say(text, tone = '') { $('log').append(el('div', {className:'bot'}, el('div', {className:'say ' + tone}, text))); scroll(); }
+
+    async function ask(text) {
+      text = text.trim(); if (!text || busy) return;
+      $('text').value = ''; $('log').append(el('div', {className:'me'}, text));
+      const steps = el('ul', {className:'steps'}), bot = el('div', {className:'bot'}, steps), rows = {};
+      let binding=null;
+      const waiting=el('small',{className:'by'},'正在核對資料，請稍候…');
+      bot.append(waiting); $('log').append(bot); scroll(); setBusy(true);
+      const show = item => {
+        if(item.type==='sync'){
+          waiting.textContent=''; state=item.state;
+          if(!state.current||state.pending)answer=null;
+          const trace=item.trace;
+          binding=item.binding||null;
+          queried=trace?.asked_strategy||'';
+          if(trace) {
+            if(trace.asked_strategy)bot.append(el('small',{className:'by'},
+              '本輪詢問的策略　'+display(trace.asked_strategy)+(state.adopted?'　｜　目前已採用方案　'+display(state.adopted_name):'')));
+            if(trace.facts?.length)bot.append(el('small',{className:'by'},'資料來源｜正式班表 · '+display(state.scenario)));
+            if(trace.quality?.python_supplemented)bot.append(el('small',{className:'by'},'Python 補充正式數據與說明'));
+            const usage=trace.calls.length ? '本輪模型請求 '+trace.calls.length+' 次' : (trace.quality?.model_enabled?'模型已啟用，本輪未呼叫模型':'本輪未呼叫模型');
+            bot.append(el('small',{className:'by'},'模型參與｜'+usage+(trace.computed?' · Planner 實際試算':'')+
+              (trace.calls.length && trace.corrections.length?' · Python 已校正工具選擇':'')));
+          }
+          return;
+        }
+        if(item.origin)bot.append(el('small',{className:'by'},'回答來源｜'+item.origin));
+        if (item.type === 'step') {
+          const row = rows[item.label] ||= steps.appendChild(el('li'));
+          row.className = item.state;
+          row.replaceChildren(el('span', {}, el('b', {}, item.label), item.note ? `　${item.note}` : '　處理中'));
+        } else if (item.type === 'state') { state = item.state; answer = null; renderState(); renderAnswer(); }
+        else if (item.type === 'answer') { state = item.state; answer = item; bot.append(el('div', {className:'say'}, item.headline)); }
+        else bot.append(el('div', {className:'say ' + item.tone}, item.text, ...(item.lines.length ? [el('ul', {}, ...item.lines.map(x => el('li', {}, x)))] : [])));
+        scroll();
+      };
+      try {
+        const reader = (await api('ask', {text})).body.pipeThrough(new TextDecoderStream()).getReader();
+        for (let rest = '';;) {
+          const {value, done} = await reader.read(); if (done) break;
+          const lines = (rest + value).split('\n'); rest = lines.pop();
+          lines.filter(Boolean).forEach(line => show(JSON.parse(line)));
+        }
+      } catch (error) { show({type:'reply', text:`沒有完成：${error.message}`, lines:[], tone:'error'}); }
+      steps.querySelectorAll('.running').forEach(row => row.remove());
+      waiting.textContent='';
+      setBusy(false); scroll(); $('text').focus();
+      if (typeof bot.innerText==='string')rendered.push({seq:state.seq,scene:state.scenario,case_key:binding?.key||null,mode:binding?.mode||null,
+        body:Array.from(bot.querySelectorAll('.say'),n=>n.innerText).join('\n'),display:bot.innerText,
+        details:$('answer').innerText});
+    }
+
+    async function adoptPlan() {
+      try { state = await (await api('adopt', {plan:answer.plan})).json(); } catch (error) { return say(error.message, 'error'); }
+      renderState(); renderAnswer(); say(`已採用${gap(answer.name)}。接下來如果有新的急單或故障，直接告訴我，會接在這份班表後面重排。`);
+    }
+
+    function openDetail() {
+      const d = answer.detail, body = $('detailBody'), parts = [];
+      $('detailTitle').textContent = `${display(answer.name)}：影響明細`;
+      $('csv').hidden=state.adopted!==answer.plan; $('csv').href = `/api/plan.csv?scenario=${encodeURIComponent(state.scenario)}&plan=${answer.plan}&seq=${state.seq}`;
+      const batch=state.audit?.batch;
+      const faults=batch?.events.filter(e=>e.type==='machine_breakdown')||[];
+      if (d.machines.length || faults.length) {
+        const from = ms(d.from);
+        // 至少看 7 天；事件工單排得更晚時就畫到它完工為止
+        const target = d.machines.flatMap(m => m[1]).filter(r => r[3] === 'target').map(r => ms(r[2]));
+        const days = Math.max(7, Math.ceil((Math.max(from, ...target) - from) / 864e5)), span = days * 864e5;
+        const left = t => Math.max(0, Math.min(100, 100 * (ms(t) - from) / span));
+        const hatch='repeating-linear-gradient(135deg,#b1244188 0 3px,#ffdce5 3px 6px)';
+        const outages=faults.flatMap(f=>{
+          const x=left(batch.at), w=left(f.until)-x;
+          if(!(w>0))return [];
+          const title=f.press+' 停機 '+batch.at+' 至 '+f.until;
+          return [el('div',{className:'lane',title},f.press+' 停機',el('div',{className:'track'},
+            el('div',{title,style:`position:absolute;top:4px;height:16px;background:${hatch};left:${x}%;width:${w}%` })))];
+        });
+        const ticks = Array.from({length:days}, (_, i) => { const day = new Date(from + i * 864e5); return el('span', {style:`left:${100 * i / days}%`}, `${day.getUTCMonth() + 1}/${day.getUTCDate()}`); });
+        const lane = ([name, rows]) => el('div', {className:'lane'}, name, el('div', {className:'track'}, ...rows.filter(r => left(r[1]) < 100).map(([no, start, end, kind]) =>
+          el('div', {className:'bar ' + kind, title:`${no}\n${start} 到 ${end}`, style:`left:${left(start)}%;width:${left(end) - left(start)}%`}))));
+        parts.push(el('h3', {}, '受影響的機台'), el('p', {}, `事件發生後 ${days} 天，${d.touched} 台有變動` + (d.touched > d.machines.length ? `，列出變動較多的 ${d.machines.length} 台。` : '。') + '游標移到長條可看工單。'),
+          el('div', {className:'lane axis'}, el('div'), el('div', {className:'track'}, ...ticks)), ...outages, ...d.machines.map(lane),
+          el('div', {className:'legend'}, ...[...(outages.length?[[hatch,'設備停機（斜線）']]:[]),['#101c2d','事件工單'],['#386be8','有變動'],['#d0453f','有變動且延遲'],['#c7d2e0','沒有變動']].map(([c, t]) => el('span', {}, el('i', {style:`background:${c}`}), t))));
+      }
+      if(d.counts)parts.push(el('p',{className:'info'},counts(d.counts)));
+      const head = ['工單','客戶','等級','原完工','新完工','交期','結果','變動'];
+      parts.push(el('h3', {}, state.scenario === 'START' ? `延遲的工單 ${d.total} 張` : `受影響的工單 ${d.total} 張`));
+      if (d.orders.length) parts.push(el('div', {className:'table'}, el('table', {}, el('thead', {}, el('tr', {}, ...head.map(h => el('th', {}, h)))),
+        el('tbody', {}, ...d.orders.map(r => el('tr', {}, ...r.map((v, i) => el('td', {className:i === 6 && v !== '準時' ? 'late' : ''}, v))))))));
+      body.replaceChildren(...parts); $('detail').showModal(); $('detail').scrollTop = 0;
+    }
+
+    $('saveReplies').onclick = saveReplies;
+    $('form').onsubmit = event => { event.preventDefault(); ask($('text').value); };
+    $('close').onclick = () => $('detail').close();
+    $('detail').onclick = event => { if (event.target === $('detail')) $('detail').close(); };
+
+    async function checkModel() {
+      const model = (await (await api('state')).json()).model;
+      $('model').className = 'model' + (model.ready ? ' ready' : '');
+      $('model').textContent = model.ready ? `本機模型 ${model.note} 啟動探測已就緒` : model.note;
+
+    }
+    // 重新讀取伺服器狀態，保留已採用班表
+    api('state').then(r => r.json()).then(data => {
+      state = data; $('now').hidden = $('app').hidden = false;
+      renderState(); renderAnswer(); greet(); checkModel();
+    }).catch(() => { $('model').textContent = '未連線'; $('offline').hidden = false; });
+  </script>
+</body>
+</html>
