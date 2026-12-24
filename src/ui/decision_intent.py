@@ -27,6 +27,14 @@ GOALS = [
     (r"(?:盡量(?:不要|少)改動既有工單|既有工單(?:調整|改動)最少)", "modified"),
 ]
 EVENT = re.compile(r"故障|停機|壞掉|機台異常|重新排程|重排|插單|新增急單|缺員|缺料")
+NEG = re.compile(r"沒有(?:發生)?(?:故障|停機|壞)|(?:未|沒|並未|無|不是)(?:發生)?(?:故障|停機|壞)|不必|無須|無需|不需|不用|不要|不打算|取消停機|暫緩|禁止|先別|別(?=再|重排|執行|採用|更動|取消|停機|調整|把|幫|修改|設定|改)|不想|不准|不可以")
+EVENT_DENIAL = re.compile(
+    r"不(?:再|要|用|必|能|可|需|應|准|會)?(?:自動|直接|立即|執行|進行|做|重新)*"
+    r"(?:重排|排程|試算|改動|更動|調整|處理|採用|停機|故障|重算)|"
+    r"勿|暫不|先不|只(?:想|需|要)?(?:看|問|說明|查詢|記錄|紀錄|回報|了解)|僅(?:供參考|查詢|記錄|回報)"
+)
+_BREAKDOWN = re.compile(r"故障|停機|壞掉|機台異常")
+_OTHER_EVENT = re.compile(r"插單|追加(?:訂單|工單|急單)|新(?:增|來)(?:一張)?急單|缺料|物料(?:到貨)?延遲|缺員|請假|交期提前|訂單減量")
 REQUEST = re.compile(r"採用|下載|核准|寫入班表|確認方案")
 
 
@@ -40,7 +48,7 @@ def _clarify(field):
 
 _CLOCK = re.compile(
     r"(?<![\d./-])(?:(?P<m>\d{1,2})(?:月|/)(?P<d>\d{1,2})日?)?"
-    r"(?P<period>上午|下午|晚上|凌晨)?(?P<h>\d{1,2})(?:點(?P<minute>半|\d{1,2}分?)?|:(?P<colon>\d{2}))"
+    r"(?P<period>上午|下午|晚上|凌晨|中午)?(?P<h>\d{1,2})(?:點(?P<minute>半|\d{1,2}分?)?|:(?P<colon>\d{2}))"
 )
 _DURATION = re.compile(
     r"(?<![\d.負+-])(?:(?P<half>半)個?小時|(?P<h>\d+(?:\.\d+)?)個?小時"
@@ -52,9 +60,9 @@ def _clock(match, default_date=None):
     period = match["period"]
     hour = int(match["h"])
     if period:
-        if not 1 <= hour <= 12:
+        if not 1 <= hour <= 12 or (period == "中午" and hour != 12) or (period == "晚上" and hour == 12):
             raise ValueError
-        hour = hour % 12 + (12 if period in ("下午", "晚上") else 0)
+        hour = hour % 12 + (12 if period in ("下午", "晚上", "中午") else 0)
     raw = match["minute"] or match["colon"] or "0"
     minute = 30 if raw == "半" else int(raw.rstrip("分"))
     if match["m"]:
@@ -64,11 +72,67 @@ def _clock(match, default_date=None):
     return default_date.replace(hour=hour, minute=minute)
 
 
+def _minutes(span):
+    if span["part"] and int(span["part"]) >= 60:
+        raise ValueError
+    if span["h"] and ("." in span["h"] and (span["part"] or span["extra"])
+                      or len(span["h"]) > 12):
+        raise ValueError
+    n = Decimal(span["h"] or 0) * 60 + int(span["minutes"] or span["part"] or 0)
+    if span["half"] or span["extra"]:
+        n += 30
+    if n <= 0 or n != int(n):
+        raise ValueError
+    return int(n)
+
+
+def _durations(remainder):
+    """Collapse an explicit restatement only. Two separate outages are never added."""
+    spans = list(_DURATION.finditer(remainder))
+    if len(spans) == 2:
+        first, second = spans
+        between = remainder[first.end():second.start()]
+        parenthesis = re.fullmatch(r"[(](?:共|即|等於|也就是)?", between) and remainder[second.end():].startswith(")")
+        equivalent = re.fullmatch(",?(?:即|也就是|等於|換算為)", between)
+        if parenthesis or equivalent:
+            try:
+                if _minutes(first) == _minutes(second):
+                    return [first]
+            except (ValueError, OverflowError):
+                pass
+    return spans
+
+
+def event_warning(text, *, check_duration=True):
+    if not _BREAKDOWN.search(text):
+        return None
+    other = _OTHER_EVENT.search(text)
+    if other:
+        return f"同時提到停機與{other[0]}。請分開回報，每次只試算單一機台停機。未重排。"
+    for year in re.findall(r"([0-9]{4})(?=年|[/-]\d{1,2}[/-])", text):
+        if year != "2026":
+            return f"輸入的 {year} 年超出這份 2026 年班表，請確認事件年份。未重排。"
+    if re.search(r"晚上12(?:點|:)", text):
+        return "請確認午夜屬於哪一天，並用該日 00:00 表示。未重排。"
+    if check_duration:
+        spans = _durations(_CLOCK.sub(" ", text))
+        if len(spans) > 1:
+            values = "、".join(s[0] for s in spans)
+            return f"收到多個停機時長（{values}），請確認一次停機的總分鐘數。未重排。"
+        start, end, _ = _timing(text)
+        # Same two-week window as the course checker's T0 and H.
+        first = datetime(2026, 12, 14, 7)
+        if start and (start < first or (end or start) > first + timedelta(days=14)):
+            return "本次班表範圍為 12/14 07:00 至 12/28 07:00，請確認停機區間。未重排。"
+    return None
+
+
 def _timing(text):
     """Only minute-exact durations. A clock alone cannot select a course date."""
+    text = re.sub(r"2026[-/](\d{1,2})[-/](\d{1,2})(?=\d{1,2}:|上|下|晚|中|凌)", r"\1月\2日", text)
     clocks = list(_CLOCK.finditer(text))
     remainder = _CLOCK.sub(" ", text)
-    spans = list(_DURATION.finditer(remainder))
+    spans = _durations(remainder)
     residue = _DURATION.sub(" ", remainder)
     if (len(clocks) not in (1, 2) or len(spans) > 1
             or re.search(r"(?:小時|分鐘|點半|:\d\d)\d+(?!\d*分)", text)
@@ -78,17 +142,7 @@ def _timing(text):
         at = _clock(clocks[0])
         if not spans:
             return at, None, None
-        span = spans[0]
-        if span["part"] and int(span["part"]) >= 60:
-            raise ValueError
-        if span["h"] and ("." in span["h"] and (span["part"] or span["extra"])
-                          or len(span["h"]) > 12):
-            raise ValueError
-        n = Decimal(span["h"] or 0) * 60 + int(span["minutes"] or span["part"] or 0)
-        if span["half"] or span["extra"]:
-            n += 30
-        if n <= 0 or n != int(n):
-            raise ValueError
+        n = _minutes(spans[0])
         until = at + timedelta(minutes=int(n))
         if until.year != at.year:
             raise ValueError
@@ -113,7 +167,7 @@ def _event(text):
     wants = [label for term, label in (("受影響", "受影響工單"), ("準時率", "準時率"),
              ("延遲", "累計延遲"), ("急單", "急單交付"), ("KPI", "KPI")) if term in text]
     parent = bool(re.search(r"(?:採用|確認)的?班表", text))
-    breakdown = bool(re.search(r"故障|壞掉|停機|機台異常", text))
+    breakdown = bool(_BREAKDOWN.search(text))
     return dict(kind="compound_event" if wants or parent else "schedule_event",
                 event=dict(type="machine_breakdown" if breakdown else "unclassified",
                            machine=next(iter(presses)) if len(presses) == 1 else None,
@@ -129,7 +183,9 @@ def parse_chinese(text: str, context: dict) -> dict:
         return _clarify("value")
     t = re.sub(r"\s+", "", normalized).strip("。!?")
     if EVENT.search(t):
-        if re.search(r"沒有故障|沒有發生故障|未故障|沒故障|並未故障|不要停機|取消停機|不用重排|假設|如果", t):
+        if NEG.search(t) or EVENT_DENIAL.search(t) or re.search(r"假設|如果", t):
+            return _clarify("event_time")
+        if event_warning(t, check_duration=False):
             return _clarify("event_time")
         return _event(t)
     if REQUEST.search(t):

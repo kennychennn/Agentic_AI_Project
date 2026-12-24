@@ -23,7 +23,7 @@ GOALS = {None: "僅比較", "change_min": "換線最短", "delay_h": "累計延�
 FIELDS = {"overall_pct": "整體準時率下限", "a_pct": "A 級準時率下限",
           "max_change_min": "換線分鐘上限", "max_delay_h": "延遲小時上限",
           "max_late": "延遲工單上限", "max_modified": "調整單數上限",
-          "require_full": "完整排產", "require_urgent": "急單準時"}
+          "require_full": "完整排產", "require_urgent": "本次插入急單準時"}
 MESSAGES = {"bad_input": "請檢查欄位、動作及數值格式。", "duplicate": "請勿重複指定欄位或條件。",
             "stale": "版本已變更，請重新確認。", "unsupported": "目前不支援此情境，未提供舊推薦。",
             "source_invalid": "候選來源無法驗證，請重新載入。", "confirmation_required": "目前無法確認此策略。"}
@@ -213,10 +213,11 @@ def _describe(r: dict) -> str:
                              f'延遲 {c["delay_h"]} 小時，請對照所選目標。')
                 break
     elif r["decision_status"] == "no_feasible":
-        lines.append("目前無符合方案，未更動限制。")
+        lines[0] = f'{r["scenario_id"]}｜目前生效的條件｜{conditions or "未設限制"}｜{GOALS[r["objective"]]}'
+        lines.insert(2, "目前無符合方案。系統不會自動放寬條件。")
         for key, v in r["relaxation_suggestions"].items():
             if "suggested_pct" in v:
-                lines.append(f'可單獨將{FIELDS[key]}調至 {v["suggested_pct"]}%，'
+                lines.append(f'放寬建議（尚未套用）｜可單獨將{FIELDS[key]}調至 {v["suggested_pct"]}%，'
                              f'{names(v["feasible_candidates"])}符合，最低換線 {v["min_change_min"]:,} 分。需另行確認。')
             else:
                 lines.append(FIELDS[key]+"無可驗證的單項放寬建議。")

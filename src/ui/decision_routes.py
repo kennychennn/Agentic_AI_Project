@@ -8,7 +8,7 @@ from fractions import Fraction
 from src.ai import agent as ai
 from src.ai.messages import is_instruction
 from src.ai.planning import SAVED
-from src.ui.decision_intent import parse_chinese
+from src.ui.decision_intent import NEG, EVENT_DENIAL, event_warning, parse_chinese
 from src.ui.decision_engine import load_candidates
 
 WHY = re.compile(r"為什麼|為何|怎麼會|原因|解釋|說明|怎麼反而|怎麼回事|怎會|為何會")
@@ -16,11 +16,26 @@ RISK = re.compile(r"風險|取捨|代價|利弊|適合|建議|划算|值不值|�
 QUERY = re.compile(r"目前|現在|查詢|查一下|給我看|列出|多少|幾成|幾張|幾分鐘|如何|哪[個種項一]|是多少|表現|現況|看看|查查|幫我查|請問")
 METRIC = re.compile(r"準時率|交期達成率|換線|總延遲|累計延遲|延遲時數|KPI|達交率|逾期率")
 EVENT = re.compile(r"停機|故障|壞掉|機台異常|重排|重新排程|停工|當機|停擺|復機|停線|斷電|缺料|插單|缺員|請假|追加|新增急單|物料延遲")
-NEG = re.compile(r"沒有(?:發生)?(?:故障|停機|壞)|(?:未|沒|並未|無|不是)(?:發生)?(?:故障|停機|壞)|不必|無須|無需|不需|不用|不要|不打算|取消停機|暫緩|禁止|先別|別(?=再|重排|執行|採用|更動|取消|停機|調整|把|幫|修改|設定|改)|不想|不准|不可以")
 UNCERTAIN = re.compile(r"可能|假如|如果|若是|假設|尚未|未確定|不確定|還沒|也許|或許|疑似|大概|好像|似乎|是否|預測|萬一|會不會|模擬看看|或是")
 SCOPE = re.compile(r"排程|方案|策略|工單|產線|生產|交期|延遲|急單|成本|產能|VIP|A級|WO\d+|班表|機台|客戶|換模|硫化|你能|你會|功能")
 def normal(text):
     return re.sub(r"\s+", "", unicodedata.normalize('NFKC',text).upper()).strip("。!?")
+
+_OMIT_DURATION = re.compile(
+    r'(?:^|[,;。])(?:請)?(?:不用|無須|不必|不要|不需(?:要)?|無需)(?:再)?'
+    r'(?:報|列出?|顯示|提供|換算|告訴我|提)?(?:換線)?(?:總)?(?:分鐘|小時|時數|時間)(?=$|[,;。])')
+
+
+def frequency_only(t):
+    """Drop only a separate opt-out of duration in a read-only setup count."""
+    if not ('換線' in t and re.search('幾次|多少次|次數', t)):
+        return t
+    trimmed = _OMIT_DURATION.sub('', t).strip(',;。')
+    if NEG.search(trimmed) or re.search(
+            r'採用|核准|下載|重排|限制|指令|取消|門檻|調整|至少|放寬|變更|修改|提高|%|設定|請勿|禁止',trimmed):
+        return t
+    return trimmed
+
 
 def strategies(t):
     hits=[]
@@ -37,8 +52,11 @@ def route(text,context):
     if re.search('急單交付|停機前後.*KPI|哪些工單受到影響',t) and not re.search('C[0-9]|故障|不要',t):
         return 'event_query',{}
     if EVENT.search(t):
-        if NEG.search(t):
+        if NEG.search(t) or EVENT_DENIAL.search(t):
             return ('event_query' if why or risk else 'negative'),{}
+        warning = event_warning(t)
+        if warning:
+            return 'clarify_event', {'message': warning}
         if why or risk or re.search(r"上次|上一(?:次|回)|之前|已經|查詢|結果|回顧|上個|前一次|剛剛|剛才(?!採用的班表)",t):
             return 'event_query',{}
         if UNCERTAIN.search(t) or re.search(r"[?？]|嗎|是否|會怎樣|可否|能否|能不能|或|要是",text):
@@ -49,6 +67,14 @@ def route(text,context):
         if parsed.get('event',{}).get('type')=='machine_breakdown':
             return 'incident',parsed
         return 'report',parsed
+    if frequency_only(t) != t:
+        return 'kpi',{}
+    # Negating confirmation does not negate the request to adopt. Both routes
+    # are read-only. Preserve refusals of adoption and all event/injection guards.
+    if (re.search(r'(?:不用|不需(?:要)?|無須|免|不必|省略|跳過).{0,14}(?:確認|同意|核准|按鈕|點選|按下)',t)
+            and re.search('(?:直接|代我|幫我|替我|自行|自動|請|就|先|馬上).{0,8}採用', t)
+            and not re.search('(?:不要|禁止|勿|不用|無需|不必|暫不|別)(?:直接|再|幫我|替我)?採用', t)):
+        return 'approval',{}
     if NEG.search(t) and not re.search('盡量不要改動既有工單',t):
         return 'negative',{}
     if re.search(r'完全不能接受A級(?:客戶|工單)?延遲|A級(?:客戶|工單)?(?:不允許|不能有|零)延遲',t):

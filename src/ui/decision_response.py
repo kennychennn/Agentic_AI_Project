@@ -6,6 +6,10 @@ from .decision_semantic_guard import NAMES
 from .decision_routes import describe
 from .decision_completeness import obligations,inspect
 
+WAITING = '等待時間＝實際開工時間減去可開工時間。缺少任一時點，就無法判定等了多久。'
+DEADLINE = '請將預計完工時間與交期相比。完工比原計畫晚仍可能準時，剛好在交期完成也算準時。超過交期才算預計晚交，實際晚交須核對實際完工時間。'
+
+
 def _single(req,facts,candidates,decision,generated=None):
     ops=req['requested_operations']
     names=req['subjects']
@@ -35,24 +39,37 @@ def _single(req,facts,candidates,decision,generated=None):
         if 'tradeoff' in ops or 'cause' in ops:
             if 'cause' in ops:block('verdict','現有資料無法證實確定因果關係。')
             method='先保產量，再依換線、報廢與換模排序，較後才考量交期' if key=='cost_first' else ai.METHODS[key]
-            priority=name+method+'。'
+            priority=name+'，'+method+'。'
             setup=by[key,'setup']
             rate=by[key,'rate']
             size=len({f['strategy'] for f in facts if f['strategy']!='manual'})
             numeral='零一二三四五六七八九'[size] if size<10 else str(size)
             position=numeral+'種正式策略中，換線時間'+('最短' if setup['minimum'] else '並非最短')+'，整體準時率'+('最低' if rate['minimum'] else '並非最低')+'。'
             body='策略排序｜'+priority+position
-            if generated:body+='可能的解釋　'+generated
             if 'cause' in ops:
                 lines[0]+=body
                 proof.update(priority=priority,**{'relative positions':position})
             else:add(body,priority=priority,**{'relative positions':position})
+            if generated:lines.append('模型說明｜'+generated)
             block('card','正式班表依據｜'+describe(next(c for c in candidates if c.strategy==key)))
-            grouping='集中相同規格可能縮短換線'
-            risk='也可能增加急單等待及交期風險'
+            grouping='集中相同規格可能縮短換線。'
+            risk='若急單需要等待同規格合批，可能較晚開工，交期緩衝也可能縮短。'
             limit='僅憑班表比較無法證實因果。'
-            add(grouping+'，'+risk+'。'+limit,grouping=grouping,risk=risk,limit=limit)
-            if 'cause' in ops:block('controls','要確認原因，需固定訂單、設備及產能做控制比較，並逐單分析等待與完工時間。')
+            add(risk+grouping+limit,grouping=grouping,risk=risk,limit=limit)
+            if 'cause' in ops:
+                block('controls','工單順序與機台分配可能同時改變。需固定訂單、設備及產能做控制比較，'
+                      '只改合批規則，逐單分析等待與完工時間。')
+            if req.get('check_wait'):
+                block('waiting_check',WAITING)
+                block('delivery_check',DEADLINE)
+                if 'cause' not in ops and 'recommendation' not in ops:
+                    # Put the requested check first without repeating the facts.
+                    focus = req.get('risk_focus')
+                    lead = {'evidence': proof['waiting_check'], 'delivery': proof['delivery_check']}.get(focus)
+                    if not lead:
+                        lead = risk + grouping + limit
+                    lines.remove(lead)
+                    lines.insert(0, lead)
         for m in req['metrics']:
             label=LABELS[m]
             tag=m+'.'
@@ -106,6 +123,9 @@ def _single(req,facts,candidates,decision,generated=None):
                 for k in names:
                     if tag+'value.'+k not in proof:
                         block(tag+'value.'+k,NAMES[k]+'的'+label+'為 '+by[k,m]['display_value']+'。')
+        if 'guide_id' in req:
+            from .decision_guidance import render
+            lines.append(render(req))
     return lines,proof
 
 
@@ -130,8 +150,11 @@ def _assemble(req,facts,candidates,decision,generated=None):
         op=p['operation']
         name=NAMES[p['subjects'][0]]
         if op=='count':
-            subset='A 級' if m=='a_late' else '整體'
-            segment=[f"{name}的{subset}工單共 {f['total']} 張，準時 {f['on']} 張，延遲 {f['exact_value']} 張。"]
+            subset='A 級' if m.startswith('a_') else '整體'
+            summary = f"{name}的{subset}工單共 {f['total']} 張，準時 {f['on']} 張，延遲 {f['late']} 張"
+            if f['unfinished'] or m.removeprefix('a_') != 'late':
+                summary += f"，未排完 {f['unfinished']} 張（合計未準時 {f['total']-f['on']} 張）"
+            segment=[summary + '。']
             if not f['total']:segment.append('目前此群組沒有樣本，準時率無法計算。')
         elif op=='convert':
             amount=f['converted_display']+' '+p['target_unit'] if 'converted_display' in f else f['display_value']
@@ -145,6 +168,17 @@ def _assemble(req,facts,candidates,decision,generated=None):
             (explain if op=='tradeoff' else required).append(key)
             proof[key]=line
             if line not in lines:lines.append(line)
+    if req.get('count_difference'):
+        left, right = facts
+        metric = left['metric']
+        diff = F(left['exact_value']) - F(right['exact_value'])
+        relation = '多' if diff>0 else '少' if diff<0 else '相差'
+        label = LABELS[metric]
+        line = (f"{NAMES[left['strategy']]}的{label}比{NAMES[right['strategy']]}{relation} {abs(diff)} 張。"
+                if diff else f"兩種策略的{label}張數相同，相差 0 張。")
+        lines.append(line)
+        required.append('count_difference')
+        proof['count_difference'] = line
     req.update(required_facts=required,required_explanations=explain)
     return lines+list(dict.fromkeys(pending)),proof
 

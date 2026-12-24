@@ -7,6 +7,8 @@ from src.scheduling.curing.preview import ARCHIVE, ROOT
 from .decision_semantic_guard import scope, valid_pool, UNITS
 
 LABELS=dict(setup='換線時間',rate='整體準時率',a_rate='A 級準時率',delay='累計延遲',late='延遲工單',a_late='A 級延遲工單')
+LABELS.update(not_on='未準時工單',a_not_on='A 級未準時工單',unfinished='未排完工單',a_unfinished='A 級未排完工單')
+
 def fmt(v,places=2):
     x=Fraction(v)
     d=Decimal(x.numerator)/x.denominator
@@ -52,7 +54,7 @@ def _project(req,ev,rev):
             value=row[m]
             f=dict(scene=ev.scene,strategy=k,metric=m,raw_value=row['counts'].get(m,str(value)),
                    exact_value=str(value),display_value=display(row,m),unit=UNITS[m],baseline=None,
-                   formula='100*n/d' if higher else 'd-n' if m=='late' else 'KPI',
+                   formula='100*n/d' if higher else 'd-n-unfinished' if m in ('late','a_late') else 'KPI',
                    source=('outputs/curing/manual.csv' if k=='manual' else
                            f"outputs/curing/strategies/{row['dataset']}/{k}/schedule.csv") if row['dataset'] in
                            ('static_42_360','E03_45_120','manual') else row['dataset'],source_sha256=row['sha'],revision=rev,
@@ -101,9 +103,13 @@ def collect(req,ev,rev):
         for f in _project(projection(req,part),ev,rev):
             m=f['metric']
             f.update(clause=index,population=part['population'],source_unit=f['unit'],target_unit=part['target_unit'])
-            if m in ('late','a_late'):
-                n,d=ev.rows[f['strategy']]['counts']['a_rate' if m=='a_late' else 'rate']
-                f.update(on=n,total=d,formula='total - on')
+            if part['operation']=='count':
+                row = ev.rows[f['strategy']]
+                prefix = 'a_' if m.startswith('a_') else ''
+                n,d = row['counts'][prefix+'rate']
+                f.update(on=n, total=d, late=int(row[prefix+'late']), unfinished=int(row[prefix+'unfinished']),
+                         formula={'late':'total - on - unfinished','not_on':'total - on',
+                                  'unfinished':'orders by status'}[m.removeprefix('a_')])
             if part['operation'] in ('convert','delta') and f['unit']!=part['target_unit'] and m in ('delay','setup'):
                 factor=Fraction(1,60) if f['unit']=='分鐘' else Fraction(60)
                 exact=Fraction(f.get('absolute_difference',f['exact_value']))*factor
