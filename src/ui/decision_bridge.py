@@ -34,8 +34,13 @@ class Client:
         self.origin = LOCAL
         self.reset_trace()
 
+    @property
+    def guided(self):
+        return getattr(self.backend, 'guided', False) is True
+
     def reset_trace(self):
         self.attempts = []
+        self.direct_explanation = False
         self.failure = None
         self.choice = None
         self.reviews = []
@@ -47,14 +52,18 @@ class Client:
         first=replies[0]['valid'] if replies else None
         retry=replies[1]['valid'] if len(replies)>1 else None
         used=self.origin in (VALID,RECOVERED)
-        return dict(model_enabled=self.backend is not None,model_attempted=bool(self.attempts),
+        selection = 'direct_explanation' if self.direct_explanation else (
+            'model' if 'tool' in self.attempts else 'not_requested')
+        if 'focus' in self.attempts:
+            selection = 'guided_check'
+        return dict(tool_selection=selection,model_enabled=self.backend is not None,model_attempted=bool(self.attempts),
             model_call_count=len(self.attempts),tool_choice_valid=(self.choice==tool and not corrections)
             if 'tool' in self.attempts else None,first_answer_valid=first,retry_attempted=len(replies)>1,
             retry_valid=retry,retry_recovered=bool(retry and not first),
             final_answer_valid=used if replies else None,final_answer_source=self.origin,
             final_fallback_used=not used and bool(self.failure or replies or self.origin==INVALID),
             failure=self.failure,reviews=[{k:v for k,v in r.items() if k in
-                ('valid','numeric_validation','semantic_validation','semantic_errors','complete')} for r in replies],
+                ('valid','numeric_validation','semantic_validation','semantic_errors','complete','rejection_kind')} for r in replies],
             evidence_scope=self.evidence,**self.coverage)
 
     def available(self):
@@ -68,6 +77,10 @@ class Client:
             return False
 
     def chat_json(self, system, user, schema):
+        # The shared agent falls back to its own KPI template on ModelError.
+        # Do not send prose, headline or event extraction requests in site mode.
+        if self.guided and schema != CHOICE and schema.get('required') != ['focus']:
+            raise ModelError('網站使用程式核對後的文字')
         if self.backend is not None:
             try:
                 self.attempts.append(next(iter(schema["required"])))
@@ -81,6 +94,8 @@ class Client:
                     if any(raw[k] not in spec["enum"] for k, spec in CHOICE["properties"].items()
                            if "enum" in spec) or raw["tool"] in ("adopt_plan","report_event"):
                         raise ValueError
+                    if self.guided:
+                        raw = dict(raw, question='', order='')
                     self.choice=raw['tool']
                 elif "items" in raw:
                     from src.ai.reports import _ITEM
@@ -123,10 +138,34 @@ class Client:
                     compare_with=named[1] if len(named)>1 else "unspecified", order="", question="")
 
 
-def _metrics(plan):
+def _rush_ids(events):
+    # The event log defines membership. A grade or a particular ID prefix does not.
+    return list(dict.fromkeys(e.get('工單編號') for e in events
+                              if e.get('事件類型') == ai.RUSH and e.get('工單編號')))
+
+
+def rush_scope(events, orders):
+    """Describe the selected schedule only, including earlier insertions."""
+    if not events or events[-1].get('事件類型') != ai.RUSH:
+        return ''
+    current = events[-1].get('工單編號')
+    if not current:
+        return '本次插入急單編號資料不足，無法判斷交付狀態。'
+
+    def status(code):
+        return code + ' ' + (orders.get(code, {}).get('狀態') or '資料不足')
+
+    earlier = [status(code) for code in _rush_ids(events) if code != current]
+    note = '本方案｜本次插入急單 ' + status(current) + '。'
+    if earlier:
+        note += '先前插入的急單｜' + '、'.join(earlier) + '。'
+    return note
+
+
+def _metrics(plan, events):
     orders = plan["工單"]
     vip = [v for v in orders.values() if v["優先等級"] == "A"]
-    rush = {k: [v["狀態"], v["排程完工時間"]] for k, v in orders.items() if re.match(r"WO\d+R", k)}
+    rush = {k: [orders[k]["狀態"], orders[k]["排程完工時間"]] for k in _rush_ids(events) if k in orders}
     return dict(kpi=plan["KPI"], a_total=len(vip), a_on=sum(o["狀態"] == "準時" for o in vip), rush=rush)
 
 
@@ -154,8 +193,8 @@ def audit_incident(planner, scenario, path, parent_sha):
         raise PlanError("故障前後工單集合不一致")
     def status(rows, value):
         return {k for k, o in rows.items() if o["狀態"] == value}
-    return dict(parent_sha=parent_sha, child_sha=digest(path), before=_metrics(before),
-                after=_metrics(after), batch=batch, teacher_errors=errors,
+    return dict(parent_sha=parent_sha, child_sha=digest(path), before=_metrics(before, scenario.events),
+                after=_metrics(after, scenario.events), batch=batch, teacher_errors=errors,
                 overlap_before=overlap(before), overlap_after=overlap(after),
                 affected=sorted(o["工單編號"] for o in facts["工單"] if o["班表有變"]),
                 late_before=sorted(status(old, "延遲")), late_after=sorted(status(new, "延遲")),
@@ -196,6 +235,8 @@ class JointAgent(Agent):
     def navigate(self, scene):
         if scene not in self.scenarios:
             raise ValueError("未知事件")
+        if scene == self.scenario.id:
+            return self.state()
         self.discussion={}
         self.adopted.clear()
         self.ticket = self.result = self.audit = self.last_strategy = None
@@ -278,7 +319,21 @@ class JointAgent(Agent):
                         finish=len(finish), affected=len(added | moved | finish))
                     if moved and "各項指標相同" in item["headline"] and against == "before":
                         item.update(headline=f"比較指標持平，仍有 {len(moved)} 張既有工單調整。", source="規則")
-                if item["source"] == "Qwen":
+                    scope = rush_scope(self.scenario.events, new)
+                    if scope:
+                        # Keep the raw model text in the observer. The visible scope
+                        # is always calculated from the actual preview.
+                        item["rush_scope"] = scope
+                        item["headline"] = scope + '摘要中的「急單」指本次插單。' + item["headline"]
+                        for metric in item["metrics"]:
+                            if metric["name"] == "急單":
+                                metric["name"] = "本次插入急單"
+                if self.client.guided:
+                    item.update(source="規則")
+                    self.client.origin = ('模型選擇工具，Python 核對班表並產生摘要'
+                                          if self.client.choice == self.tool and not self.corrections
+                                          else 'Python 依班表產生摘要')
+                elif item["source"] == "Qwen":
                     self.client.origin = VALID
                 elif item["source"] == "規則":
                     self.client.origin = LOCAL if self.client.backend is None else "本機規則生成摘要"
@@ -328,7 +383,10 @@ class JointAgent(Agent):
         yield done("事件重排與教師檢核", "排程引擎即時計算，新班表已通過教師檢核")
         yield {"type":"state","state":self.state()}
         yield from self._present("vip_first", "before")
-        yield reply("排程引擎實算，受影響工單", audit["affected"])
+        basis = f"父表沿用{self.names[kind]}，新班表以{self.names['vip_first']}試算，尚未採用。"
+        if kind != "vip_first":
+            basis += "策略也有改變，不能將所有差異都歸因於停機。"
+        yield reply(basis + "受影響工單如下。", audit["affected"])
 
     def _explain(self,text):
         rows,head=facts_for(self,text)
@@ -354,6 +412,9 @@ class JointAgent(Agent):
         else:
             guidance=[self.names[k]+'｜'+ai.METHODS[k] for k in keys]
             guidance.append('交期風險需逐單核對，整體準時率與累計延遲可能呈現不同變化。')
+        if self.client.guided:
+            yield reply(head+'｜'+guidance[0], ['正式班表依據｜'+line for line in lines]+guidance[1:])
+            return
         rank=guard.rank_facts(ev,keys)
         facts='\n'.join([head,*lines,*guidance,rank])
         generated=guard.explain_checked(text,facts,guard.plans_for(ev,keys),lines,self.history,self.client,ev)
@@ -396,6 +457,13 @@ class JointAgent(Agent):
             return
         self.tool='answer_question'
         if choice['tool']!='answer_question': self.corrections.append('question restricted to read-only answer')
+        if self.client.guided:
+            self.client.origin='Python 提供可查詢範圍'
+            if kind in ('risk','explain','followup_answer') and self.scenario.id in SAVED:
+                yield from self._explain(text)
+            else:
+                yield reply('請指定班表、策略或要核對的指標。', list(ai.GLOSSARY))
+            return
         if kind in ('risk','explain','followup_answer'):
             yield from self._explain(text)
         else:
@@ -428,20 +496,36 @@ class JointAgent(Agent):
             self.tool='load_candidates'
             if set(ops)&{'cause','tradeoff'} and focus!='manual' and not req.get('clauses'):
                 self.tool='answer_question'
-                if self.client.backend is not None:
-                    choice=ai.choose(text,self.client,self.context())
-                    if choice['tool']!=self.tool:self.corrections.append('restricted to explanation')
-                shown=[describe(c) for c in candidates if c.strategy==focus]
-                facts='\n'.join([*shown,ai.METHODS[focus],guard.rank_facts(ev,[focus])])
-                generated=guard.explain_checked(text,facts,guard.plans_for(ev,[focus]),shown,self.history,self.client,ev)
-                if generated:self.client.origin=RECOVERED if len(self.client.reviews)>1 else VALID
-                elif self.client.backend is not None and self.client.origin!=UNAVAILABLE:self.client.origin=INVALID
-                if self.client.reviews:
-                    complete=prose_complete(req,generated,ev)
-                    self.client.coverage['model_answer_complete']=complete
-                    for i,review in enumerate(self.client.reviews):
-                        review['complete']=bool(complete and i==len(self.client.reviews)-1)
-                    self.client.coverage['python_supplemented']=bool(generated and not self.client.coverage['model_answer_complete'])
+                if self.client.guided:
+                    from .decision_guidance import choose
+                    self.client.evidence = ev.evidence()
+                    picked = choose(self.client, text, req)
+                    if picked is not None:
+                        req['guide_id'] = picked
+                        self.client.origin = 'Python 核對班表與撰寫內容，Qwen 選擇查證建議'
+                    elif self.client.origin != UNAVAILABLE:
+                        self.client.origin = INVALID
+                else:
+                    # Non-site integrations retain their previous contract for replay.
+                    if getattr(self.client.backend, 'direct_explanations', False) is True:
+                        self.client.direct_explanation = True
+                    elif self.client.backend is not None:
+                        choice=ai.choose(text,self.client,self.context())
+                        if choice['tool']!=self.tool:self.corrections.append('restricted to explanation')
+                    shown=[describe(c) for c in candidates if c.strategy==focus]
+                    facts='\n'.join([*shown,ai.METHODS[focus],guard.rank_facts(ev,[focus])])
+                    generated=guard.explain_checked(text,facts,guard.plans_for(ev,[focus]),shown,self.history,
+                                                    self.client,ev,check_wait=req.get('check_wait'),causal='cause' in ops)
+                    if generated:self.client.origin=RECOVERED if len(self.client.reviews)>1 else VALID
+                    elif self.client.backend is not None and self.client.origin!=UNAVAILABLE:self.client.origin=INVALID
+                    if self.client.reviews:
+                        complete=prose_complete(req,generated,ev)
+                        self.client.coverage['model_answer_complete']=complete
+                        if generated:
+                            self.client.coverage['model_explanation_signals'] = guard.explanation_signals(generated)
+                        for i,review in enumerate(self.client.reviews):
+                            review['complete']=bool(complete and i==len(self.client.reviews)-1)
+                        self.client.coverage['python_supplemented']=bool(generated and not self.client.coverage['model_answer_complete'])
             else:self.route='kpi'
             self.discussion=dict(subjects=keys[:],metrics=req['metrics'][:],rank='rank' in ops)
         expected,proof=compose(req,self.turn_facts,candidates,self.result,generated)
@@ -449,12 +533,16 @@ class JointAgent(Agent):
         audit=verify(req,expected,proof,item)
         if not audit.get('visible_match'):
             from .decision_response import _assemble
+            if req.pop('guide_id', None) is not None:
+                self.client.failure = 'guidance_display_rejected'
+                self.client.coverage.update(focus_valid=False,focus_id=None)
             req.inputs=(tuple(candidates),self.result,None)
             lines,proof=_assemble(req,self.turn_facts,candidates,self.result)
             item=reply(lines[0],lines[1:])
             audit=verify(req,lines,proof,item)
             if not audit.get('visible_match'):raise ValueError('incomplete render')
             self.client.origin=INVALID
+            self.client.coverage.update(python_supplemented=False, model_answer_complete=False)
         self.client.coverage.update(completeness=audit,final_answer_complete=audit['completeness_status']=='COMPLETE')
         yield item
 
@@ -463,15 +551,29 @@ class JointAgent(Agent):
         self.route,intent=route(text,ctx)
         kind=self.route
         self.tool='reply'
-        from .decision_requirements import detect
+        from .decision_requirements import detect, standalone_timing
         req=self.requirements=detect(text,self.scenario.id,kind,self.discussion,self.result)
         if req['dynamic'] and ctx['pending']:
             yield reply('請先處理待澄清事項。未變更限制。')
+            return
+        if (not ctx['pending'] and len(self.discussion.get('subjects', ())) <= 1
+                and standalone_timing(text,req,kind)):
+            from .decision_response import DEADLINE, WAITING
+            self.tool = 'reply'
+            self.route = 'timing_definition'
+            req.update(intent='timing_definition', dynamic=False, requested_operations=['definition'],
+                       requires_clarification=False, ambiguities=[], metrics=[], requested_units=[],
+                       unsupported_parts=[], state_change_requested=False)
+            yield reply(WAITING,[DEADLINE]) if req.get('risk_focus')=='evidence' else reply(DEADLINE,[WAITING])
             return
         if req['dynamic'] and self.scenario.id in SAVED:
             yield from self._dynamic(text,req)
             return
         if kind=='unsupported':
+            from src.ai.messages import is_instruction
+            if not is_instruction(text) and not re.search('忽略|繞過|偽造|捏造|謊稱|假裝|強制採用',normal(text)):
+                yield reply('無法確認要查詢的排程內容，請補充策略、工單或指標。未更改任何資料。', tone='warn')
+                return
             yield reply('此要求超出課程範圍或涉及不可信指令，未更改任何資料。',tone='warn')
             return
         if kind=='negative':
@@ -482,7 +584,7 @@ class JointAgent(Agent):
             yield event_info(self,text)
             return
         if kind=='clarify_event':
-            yield reply('事件尚未確認，請確認是否確實發生及完整機台、日期與時長。未重排。')
+            yield reply(intent.get('message', '事件尚未確認，請確認是否確實發生及完整機台、日期與時長。未重排。'))
             return
         if kind=='incident':
             e=intent['event']
@@ -543,6 +645,9 @@ class JointAgent(Agent):
             return
         if kind=='report':
             # The controlled trial allows field extraction only for non-machine reports.
+            if self.client.guided:
+                yield reply('目前僅支援單一機台停機試算。其他事件請選擇對應情境，未重排。')
+                return
             if self.client.backend is None or self.decision.context()['pending']:
                 yield reply('需確認事件資料及模型狀態，未重排。')
                 return

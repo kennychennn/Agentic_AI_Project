@@ -1,5 +1,7 @@
 """Local-only integration harness. Run from a clean project copy."""
 import argparse
+import json
+from http.client import HTTPConnection, HTTPException
 import os
 from functools import partial
 from hashlib import sha256
@@ -7,7 +9,58 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from src.ui import agent_server as server
+from src.ai.llm import DEFAULT_MODEL, ModelError
 from src.ui.decision_bridge import JointAgent, Client
+
+
+class LocalOllama:
+    """Loopback-only chat_json adapter for the decision site, with no proxy or redirects."""
+    model = DEFAULT_MODEL
+    direct_explanations = True
+
+    def __init__(self, port):
+        self.port = port
+
+    def chat_json(self, system, user, schema):
+        body = {
+            "model": self.model, "stream": False, "think": False, "format": schema,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 8192},
+        }
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=45)
+        try:
+            connection.request("POST", "/api/chat", json.dumps(body).encode(),
+                               {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            if response.status != 200:
+                raise ModelError(f"Ollama HTTP {response.status}")
+            raw = response.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024:
+                raise ModelError("模型回傳內容過長")
+            packet = json.loads(raw)
+            if packet["model"] != self.model or packet["done"] is not True:
+                raise ModelError("模型回傳的身分不符或產生尚未完成")
+            def unique(items):
+                if len(dict(items)) != len(items):
+                    raise ValueError("duplicate field")
+                return dict(items)
+            result = json.loads(packet["message"]["content"], object_pairs_hook=unique)
+            if not isinstance(result, dict):
+                raise ModelError("模型回傳格式不符")
+            return result
+        except (HTTPException, OSError) as exc:
+            raise ModelError("無法連線到指定的 Ollama 服務") from exc
+        except (ValueError, KeyError, TypeError, RecursionError) as exc:
+            raise ModelError("模型回傳格式不符") from exc
+        finally:
+            connection.close()
+
+
+def site_backend(port):
+    """The decision website accepts only tool and focus selections after startup."""
+    transport = LocalOllama(port)
+    transport.guided = True
+    return transport
 
 
 class Handler(server.Handler):
@@ -71,15 +124,19 @@ def main():
     parser.add_argument("--port", type=int, default=8350)
     parser.add_argument("--ollama", action="store_true")
     parser.add_argument("--authorized-qwen", action="store_true")
+    parser.add_argument("--ollama-port", type=int, help="Ollama 在 127.0.0.1 的連接埠，預設 11434")
     args = parser.parse_args()
     if args.ollama and not (args.authorized_qwen and os.getenv("MFACTORY_QWEN") == "authorized"):
         parser.error("啟用 Qwen 前須取得授權，設定 MFACTORY_QWEN 並明示 --authorized-qwen")
-    if args.authorized_qwen and not args.ollama:
+    if (args.authorized_qwen or args.ollama_port is not None) and not args.ollama:
         parser.error("請同時指定 --ollama")
     if not 1 <= args.port <= 65535:
         parser.error("invalid port")
+    ollama_port = 11434 if args.ollama_port is None else args.ollama_port
+    if args.ollama and (not 1 <= ollama_port <= 65535 or ollama_port == args.port):
+        parser.error("模型連接埠須為 1 至 65535，且須與網站連接埠不同")
     server.COOKIE = f"joint_c1_{args.port}"
-    backend = server.OllamaClient(model="qwen3.5:9b-q4_K_M", url="http://127.0.0.1:11434", timeout=45) if args.ollama else None
+    backend = site_backend(ollama_port) if args.ollama else None
     with TemporaryDirectory() as root:
         def make(key):
             folder = Path(root)/key
@@ -88,7 +145,7 @@ def main():
         app = server.App(make)
         with server.ThreadingHTTPServer(("127.0.0.1", args.port), partial(Handler, app=app)) as http:
             ready = Client(backend).available()
-            app.model = dict(ready=ready, note=backend.model if ready else "本機規則 · 模型探測未通過" if backend else "本機規則 · 未啟用模型")
+            app.model = dict(ready=ready, note=backend.model if ready else "Ollama 啟動探測未通過，請查看本輪來源" if backend else "本機規則 · 未啟用模型")
             print(http.server_address, flush=True)
             try:
                 http.serve_forever()
